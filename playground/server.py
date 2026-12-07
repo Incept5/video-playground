@@ -59,6 +59,21 @@ def allowed_file(path):
     return inside(path, E.DATA)
 
 
+def pick(folder, start=""):
+    """Open the Finder dialog to choose a file or a folder. {"path": ...}, or {"path": null} if the person cancels."""
+    if sys.platform != "darwin": return {"path": None, "error": "the Finder dialog is only on macOS: type the path"}
+    start = os.path.expanduser(start)
+    while start and not os.path.isdir(start): start = os.path.dirname(start)
+    q = lambda t: '"' + t.replace("\\", "\\\\").replace('"', '\\"') + '"'
+    what = "folder" if folder else "file"
+    script = f"choose {what} with prompt {q('Choose a ' + what + ' for the video playground')}"
+    if start: script += f" default location (POSIX file {q(start)})"
+    r = subprocess.run(["osascript", "-e", "tell me to activate", "-e", f"POSIX path of ({script})"], capture_output=True, text=True)
+    if r.returncode: return {"path": None, "error": None if "-128" in r.stderr else r.stderr.strip()}
+    p = r.stdout.strip()
+    return {"path": p.rstrip("/") if folder and len(p) > 1 else p}
+
+
 class H(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     port = 8188
@@ -224,6 +239,8 @@ class H(BaseHTTPRequestHandler):
             if m := re.match(r"^/api/builds/([\w-]+)/(keep|undo)$", p):
                 try: return self.send(200, (B.keep if m.group(2) == "keep" else B.undo)(m.group(1), PACKS))
                 except (OSError, ValueError) as e: return self.err(400, str(e))
+            if p == "/api/pick":   # the Finder dialog of macOS: the answer comes when the person chooses or cancels
+                b = self.body(); return self.send(200, pick(b.get("kind") == "folder", b.get("start") or ""))
             if p == "/api/validate": return self.send(200, {"errors": E.validate(self.body()["graph"])})
             if p == "/api/run":
                 b = self.body(); g = b["graph"]

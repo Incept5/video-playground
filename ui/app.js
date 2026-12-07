@@ -440,6 +440,17 @@ function paramField(n, p) {
     input = h("input", { type: isNum ? "number" : "text", id, value: n.params[p.name] ?? "", step: p.step ?? (p.kind === "int" ? 1 : "any"), min: p.min, max: p.max, list: listId,
       onchange: e => set(coerce(p, e.target.value)) });
     if (listId) input = h("div", {}, input, h("datalist", { id: listId }, p.choices.map(c => h("option", { value: c }))));
+    if (p.pick) {
+      const field = input;
+      input = h("div", { class: "pick-row" }, field, h("button", { type: "button", title: `Open Finder to choose a ${p.pick}`, onclick: async e => {
+        const b = e.currentTarget; b.disabled = true; b.textContent = "Finder is open…";
+        try {
+          const r = await api("/api/pick", { body: { kind: p.pick, start: n.params[p.name] || "" } });
+          if (r.path) { set(r.path); renderInspector(); } else if (r.error) toast(r.error);
+        } catch (x) { toast(x.message); }
+        finally { b.disabled = false; b.textContent = "Choose…"; }
+      } }, "Choose…"));
+    }
   }
   const canSweep = p.kind !== "text" || !p.multiline;
   return h("div", { class: `param ${sweeping ? "sweeping" : ""}` },

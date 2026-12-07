@@ -4,6 +4,12 @@ Newest first. Each entry says what changed, why, and where it is visible. The de
 
 ## 2026-12-07
 
+- **ui, engine** Load file has a **Choose…** button beside its path: it opens the Finder dialog of macOS, and the
+  path that you choose goes into the field. Why: Sasha asked for a file selection like Finder. How: a text parameter
+  can have `pick="file"` or `pick="folder"`; the route `POST /api/pick` runs `osascript` (`choose file` or `choose
+  folder`), starting in the folder of the current path. Cancel changes nothing. The path stays a text field, so you
+  can still type it. A new node with a path can use `pick` too. Load file gets a new key (D4), so its next run is
+  not from the cache. Tested: the AppleScript compiles; the button puts the path in the field, in light and dark.
 - **ui, engine** Build a node with Claude (D8). The button **Build a node** asks for what the node must do; a Claude
   writer gives 1 file of `nodes/` as text, with no tools. The page shows the summary, the nodes and the code, with
   Keep, Undo, Change it and Ask Claude to fix it. **Change with Claude** in the inspector changes the file of a node

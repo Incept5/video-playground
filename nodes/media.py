@@ -21,7 +21,7 @@ class LoadFile(Node):
     outputs = {"file": "FILE"}
     stage = "start"
     output_docs = {"file": "the file, copied into the playground"}
-    params = {"path": Param("text", "", doc="The absolute path of the file. ~ is your home folder.")}
+    params = {"path": Param("text", "", pick="file", doc="The absolute path of the file. ~ is your home folder. Choose… opens Finder.")}
 
     @classmethod
     def fingerprint(cls, params):

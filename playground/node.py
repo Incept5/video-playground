@@ -25,12 +25,13 @@ class Param:
     where: only models with this field (for example academy_engine). adapters: only models of these adapters.
     The node gets the whole entry of the model, so a change to the entry changes the key.
     needs: the inspector shows this parameter only if the model that is selected has this feature.
+    pick: "file" or "folder": a text parameter that is a path gets a button that opens the Finder dialog of macOS.
     """
     def __init__(self, kind="text", default=None, choices=None, doc="", min=None, max=None, step=None,
-                 multiline=False, suggest=False, role=None, where=None, adapters=None, needs=None):
+                 multiline=False, suggest=False, role=None, where=None, adapters=None, needs=None, pick=None):
         self.kind, self.default, self.choices, self.doc = kind, default, choices, doc
         self.min, self.max, self.step, self.multiline, self.suggest = min, max, step, multiline, suggest
-        self.role, self.where, self.adapters, self.needs = role, where, adapters, needs
+        self.role, self.where, self.adapters, self.needs, self.pick = role, where, adapters, needs, pick
 
     def models(self):
         from . import models as M
@@ -46,7 +47,7 @@ class Param:
             except Exception as e: choices = [f"(error: {e})"]
         return {"name": name, "kind": self.kind, "default": self.default, "choices": choices, "doc": self.doc,
                 "min": self.min, "max": self.max, "step": self.step, "multiline": self.multiline, "suggest": self.suggest,
-                "role": self.role, "needs": self.needs}
+                "role": self.role, "needs": self.needs, "pick": self.pick}
 
     def check_model(self, v):
         """The error for a model id, or None."""

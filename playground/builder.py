@@ -54,6 +54,7 @@ def prompt(request, target=None, base=None, error=None):
         "voice (speak, hear, check a voice) or academy (the steps of the academy kit). Make a new group only if none of these fits.",
         "- stage is one of start (no inputs), step, check (gives a score or a report), result (a video or a picture to look at).",
         "- Write the files of the node only in its folder: ctx.path(name). Run commands with ctx.sh([...]) so that the output goes to the log.",
+        "- A path parameter: Param(\"text\", \"\", pick=\"file\") or pick=\"folder\": the person can then choose it in Finder.",
         "- A model of the list of models: Param(\"model\", \"<id>\", role=\"<role>\"); call it through nodes/_adapters.py (speak, transcribe, accent, ask).",
         "- Do not repeat a node that exists; use the same types. Prefer a few clear params with a doc each.",
         "- Texts (doc, title, docs of params and outputs, comments): Simplified Technical English. Short sentences, active voice, "

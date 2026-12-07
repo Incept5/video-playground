@@ -159,7 +159,8 @@ answer, the code). A kept file is not in Git: read it, then commit it when you w
 
 ### By hand
 
-1 file in `nodes/` is 1 pack. A class that extends `Node` is 1 node type. Press "Reload nodes" in the UI after a
+1 file in `nodes/` is 1 pack. A text parameter that is a path can have `pick="file"` or `pick="folder"`: the inspector then
+shows a **Choose…** button that opens the Finder dialog of macOS. A class that extends `Node` is 1 node type. Press "Reload nodes" in the UI after a
 change: there is no need to stop the server.
 
 ```python
