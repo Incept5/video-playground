@@ -58,9 +58,8 @@ main { display: flex; flex-direction: column; min-width: 0; min-height: 0; paddi
 .panel tr.off td { opacity: .45; }
 .panel .grp { font-weight: 700; padding-top: 8px; }
 .folder { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; text-align: center; transition: left .9s ease, top .9s ease, opacity .4s; }
-.folder .ico { width: 38px; height: 28px; background: var(--t-WORKSPACE); border-radius: 3px 6px 6px 6px; position: relative; }
-.folder .ico::before { content: ""; position: absolute; left: 0; top: -6px; width: 16px; height: 7px; background: var(--t-WORKSPACE); border-radius: 3px 3px 0 0; }
-.folder.small .ico { width: 20px; height: 15px; } .folder.small .ico::before { width: 9px; height: 4px; top: -4px; }
+.folder .ico { width: 44px; height: 35px; display: block; filter: drop-shadow(0 1px 2px rgba(0,0,0,.18)); }
+.folder.small .ico { width: 24px; height: 19px; }
 #cursor { position: absolute; left: 480px; top: 300px; width: 22px; height: 22px; z-index: 50; transition: left .7s ease, top .7s ease, opacity .3s; pointer-events: none; }
 #cursor svg { filter: drop-shadow(0 1px 2px rgba(0,0,0,.4)); }
 .ripple { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; border: 2px solid var(--accent); animation: rip .5s ease-out forwards; pointer-events: none; z-index: 49; }
@@ -78,3 +77,10 @@ main { display: flex; flex-direction: column; min-width: 0; min-height: 0; paddi
 }
 @media (max-width: 800px) { .lwrap { grid-template-columns: 1fr; } #chapters { display: none; } #caption { font-size: 16px; } }
 .title-card button.big { font-size: 17px; padding: 8px 18px; border-radius: 8px; }
+.seekrow { display: flex; align-items: center; gap: 12px; }
+#seek { flex: 1; width: auto; -webkit-appearance: none; appearance: none; height: 6px; border-radius: 3px; padding: 0; border: none; cursor: pointer;
+  background: linear-gradient(to right, var(--accent) var(--fill, 0%), var(--line) var(--fill, 0%)); }
+#seek::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--accent); border: 2px solid var(--panel); box-shadow: 0 0 0 1px var(--accent); }
+#seek::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--accent); border: 2px solid var(--panel); }
+#time { font-variant-numeric: tabular-nums; min-width: 92px; text-align: right; }
+#stage.skipping *, #stage.skipping { transition: none !important; animation: none !important; }

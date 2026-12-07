@@ -19,6 +19,10 @@
   <main>
     <div id="frame"><div id="stage" aria-hidden="true"></div></div>
     <div class="capbox"><p id="caption" aria-live="polite"></p></div>
+    <div class="seekrow">
+      <input id="seek" type="range" min="0" max="1000" step="10" value="0" aria-label="The place in the chapter">
+      <span id="time" class="muted">0:00 / 0:00</span>
+    </div>
     <div class="controls">
       <button id="prev" title="The chapter before (←)">◀ Back</button>
       <button id="play" class="primary" title="Pause or play (space)">Pause</button>
@@ -26,7 +30,7 @@
       <button id="again" title="Start this chapter again (R)">Again</button>
       <button id="voice" title="Turn the voice on or off (V)" hidden>Voice: on</button>
       <label class="speed">Speed
-        <select id="speed"><option value="0.75">slow</option><option value="1" selected>normal</option><option value="1.5">fast</option></select>
+        <select id="speed"><option value="1" selected>1×</option><option value="1.1">1.1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select>
       </label>
       <span class="grow"></span>
       <span id="where" class="muted"></span>

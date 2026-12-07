@@ -14,7 +14,8 @@ python3 -m playground serve          # then http://127.0.0.1:8188
 
 New here? Open http://127.0.0.1:8188/learn: an animated guide in 9 short chapters (about 6 minutes). It shows what a
 node is, links and types, a run, the cache, the models, compare, the academy pipeline, and your first 10 minutes. The
-button **Learn** in the playground opens the guide, or a tour of the parts of the page.
+button **Learn** in the playground opens the guide, or a tour of the parts of the page. The slider under the guide
+moves to any place in a chapter; the speed is 1×, 1.1×, 1.25× or 1.5×.
 
 The guide is narrated by the voice of the academy pipeline (Qwen3-TTS 1.7B, which copies
 `voice/samples/drama3-voice1.wav` of the academy). The playground makes this voice itself, with a graph (D7):

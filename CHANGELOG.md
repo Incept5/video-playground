@@ -4,6 +4,15 @@ Newest first. Each entry says what changed, why, and where it is visible. The de
 
 ## 2026-12-07
 
+- **ui** The guide has a slider to move in a chapter, the speeds 1×, 1.1×, 1.25× and 1.5×, and a drawn folder icon.
+  Why: Sasha asked for a slider and for these speeds, and found the folder icon of chapter 8 wrong (2 boxes with round
+  corners, which looked like a blob). How: 1 clock for each chapter; each move waits on it. A jump starts the chapter
+  again and runs it with no time, out of view, up to the chosen place; the same run measures the length of the
+  chapter. The voice follows the clock. "Voice: off" now only mutes. The speed is kept for the next visit. The labels
+  of the costs in chapter 8 no longer cover the copy folders. Tested in headless Chrome: each of the 9 chapters runs
+  to its end (13.5 to 73.8 seconds, about 8 minutes in all); a jump to 0:40 of chapter 2 shows the right caption and
+  ring, and the voice is 0.04 seconds from the clock; Pause stops the clock and the voice; a jump while paused stays
+  paused; no error in the console.
 - **ui** The animation of chapter 2 of the guide follows the voice. Why: Sasha found chapter 2 not in sync. 3 causes:
   the rings were measured without the scale of the large node, so they missed the inputs, the outputs and the
   settings; the status dot changed on a timer of 0.9 seconds, not on the words; the lists of types and tags appeared

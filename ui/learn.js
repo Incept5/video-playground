@@ -22,7 +22,7 @@ const CAT = { core: "TEXT", media: "VIDEO", voice: "AUDIO", academy: "WORKSPACE"
 const stage = $("#stage"), frame = $("#frame"), cap = $("#caption");
 const W = 960, H = 520;
 const qs = new URLSearchParams(location.search);
-const P = { ch: 0, playing: true, speed: Number(qs.get("speed")) || 1, token: 0, seen: new Set(JSON.parse(localStorage.getItem("learnChapters") || "[]")) };
+const P = { ch: 0, playing: true, speed: Number(qs.get("speed")) || Number(localStorage.getItem("learnSpeed")) || 1, token: 0, vt: 0, skipping: false, total: 0, measured: "", seen: new Set(JSON.parse(localStorage.getItem("learnChapters") || "[]")) };
 
 function fit() {
   const k = Math.min(frame.clientWidth / W, frame.clientHeight / H);
@@ -33,15 +33,38 @@ new ResizeObserver(fit).observe(frame);
 
 // ------------------------------------------------------------------ time
 
+// 1 clock for a chapter: P.vt, in milliseconds at normal speed. It moves with the real time × the speed, and not
+// when the guide is paused. wait(ms) waits until the clock reaches a time; each move of the animation uses it. To
+// jump in a chapter (the slider), the chapter starts again and the clock jumps from wait to wait, with nothing shown
+// and no sound, up to the chosen time; then it plays from there. The same jump to the end measures the chapter.
 class Cancel extends Error {}
-async function wait(ms) {
-  const my = P.token; let t = 0;
-  while (t < ms) {
-    await new Promise(r => setTimeout(r, 40));
-    if (my !== P.token) throw new Cancel();
-    if (P.playing) t += 40 * P.speed;
-  }
+const Q = [];   // the waits: {t, res, rej}
+function wait(ms) { return new Promise((res, rej) => Q.push({ t: P.vt + Math.max(0, ms), res, rej })); }
+function cancelAll() { for (const e of Q.splice(0)) e.rej(new Cancel()); }
+const nextTask = (() => { const ch = new MessageChannel(), fns = []; ch.port1.onmessage = () => fns.shift()?.(); return () => new Promise(r => { fns.push(r); ch.port2.postMessage(0); }); })();
+function release() {
+  Q.sort((a, b) => a.t - b.t);
+  while (Q.length && Q[0].t <= P.vt) Q.shift().res();
 }
+async function jump(to) {   // run the chapter with no time up to the time `to` (Infinity: to its end)
+  const my = P.token; P.skipping = true; stage.classList.add("skipping");
+  try {
+    for (;;) {
+      await nextTask(); await nextTask();   // let each move that a wait started go to its next wait
+      if (my !== P.token) return;
+      Q.sort((a, b) => a.t - b.t);
+      if (!Q.length) break;
+      if (Q[0].t > to) { P.vt = to; break; }
+      P.vt = Math.max(P.vt, Q[0].t); Q.shift().res();
+    }
+  } finally { if (my === P.token) { P.skipping = false; requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.remove("skipping"))); } }
+}
+let lastTick = performance.now();
+setInterval(() => {
+  const now = performance.now(), dt = Math.min(250, now - lastTick); lastTick = now;
+  if (!P.skipping && P.playing) { P.vt += dt * P.speed; release(); }
+  syncAudio(); showTime();
+}, 30);
 const readMs = text => 1400 + text.split(/\s+/).length * 330;
 
 // The voice: 1 clip for each caption, made by `python3 -m playground narrate` with the voice of the academy pipeline.
@@ -64,37 +87,35 @@ function cueList(text, cues, clip, seconds) {
     return { t, fn, done: false };
   });
 }
-function fire(list, now) {
-  for (const c of list) if (!c.done && now >= c.t) {
-    c.done = true;
-    try { const r = c.fn(); if (r && r.catch) r.catch(e => { if (!(e instanceof Cancel)) console.error(e); }); } catch (e) { console.error(e); }
-  }
+function fire(q) {
+  if (q.done) return; q.done = true;
+  try { const r = q.fn(); if (r && r.catch) r.catch(e => { if (!(e instanceof Cancel)) console.error(e); }); } catch (e) { console.error(e); }
 }
-async function voice(text, cues = []) {   // play the clip of a caption; true when it was played to its end
-  const c = VO.on && VO.clips[clipKey(text)]; if (!c) return false;
-  const a = VO.audio, my = P.token, list = cueList(text, cues, c, c.seconds);
-  a.src = "/narration/" + c.file; a.playbackRate = Math.min(4, P.speed);
-  try { if (P.playing) await a.play(); } catch { return false; }
-  while (!a.ended && !a.error) {
-    await new Promise(r => setTimeout(r, 40));
-    if (my !== P.token) { a.pause(); throw new Cancel(); }
-    fire(list, a.currentTime);
-    if (!VO.on) { a.pause(); return true; }
-    if (!P.playing && !a.paused) a.pause();
-    if (P.playing && a.paused && !a.ended) await a.play().catch(() => {});   // not after the end: play() starts it again
-  }
-  fire(list, Infinity);
-  return !a.error;
+function schedule(list) { for (const q of list) wait(q.t * 1000).then(() => fire(q), () => {}); }
+// The audio follows the clock: it plays the clip of VO.cur from (clock − start of the clip), and is put right if it
+// is more than 0.3 seconds away from the clock.
+function syncAudio() {
+  const a = VO.audio, c = VO.cur;
+  if (!c || P.skipping || !P.playing || !VO.on) { if (!a.paused) a.pause(); return; }
+  const want = (P.vt - c.start) / 1000;
+  if (want < 0 || want >= c.seconds) { if (!a.paused) a.pause(); return; }
+  if (!a.src.endsWith("/narration/" + c.file)) { a.src = "/narration/" + c.file; a.currentTime = want; }
+  a.playbackRate = Math.min(4, P.speed);
+  if (a.paused) { a.currentTime = want; a.play().catch(() => {}); }
+  else if (Math.abs(a.currentTime - want) > 0.3) a.currentTime = want;
+}
+async function voice(text, cues = []) {   // the clip of a caption, on the clock; false if it has no clip
+  const c = VO.clips[clipKey(text)]; if (!c) return false;   // "Voice: off" only mutes: the timing stays the same
+  const list = cueList(text, cues, c, c.seconds);
+  VO.cur = { file: c.file, seconds: c.seconds, start: P.vt };
+  schedule(list);
+  try { await wait(c.seconds * 1000); } finally { VO.cur = null; }
+  list.forEach(fire);
+  return true;
 }
 async function silent(text, cues) {   // no voice: the cues over the time to read the caption
-  const ms = readMs(text), list = cueList(text, cues, null, (ms - 1200) / 1000), my = P.token; let t = 0;
-  while (t < ms) {
-    await new Promise(r => setTimeout(r, 40));
-    if (my !== P.token) throw new Cancel();
-    if (P.playing) t += 40 * P.speed;
-    fire(list, t / 1000);
-  }
-  fire(list, Infinity);
+  const ms = readMs(text), list = cueList(text, cues, null, (ms - 1200) / 1000);
+  schedule(list); await wait(ms); list.forEach(fire);
 }
 // say(text), say(text, extra ms), say(text, cues), say(text, cues, extra ms)
 async function say(text, a, b) {
@@ -141,7 +162,7 @@ function box(el) {
   return { x: (r.left - s.left) / k, y: (r.top - s.top) / k, w: r.width / k, h: r.height / k };
 }
 function pos(el) { const b = box(el); return [b.x + b.w / 2, b.y + b.h / 2]; }
-function flash(el, pad = 4, ms = 1600) { const r = ring(el, pad); setTimeout(() => fadeOut(r), ms / P.speed); return r; }
+function flash(el, pad = 4, ms = 1600) { const r = ring(el, pad); wait(ms).then(() => fadeOut(r), () => {}); return r; }
 const row = (key, side, name) => N[key].querySelector(`.port.${side}[data-port="${name}"]`);
 const port = (key, side, name) => N[key].querySelector(`.port.${side}[data-port="${name}"] i`);
 const curve = (a, b) => { const dx = Math.max(40, Math.abs(b[0] - a[0]) / 2); return `M${a[0]},${a[1]} C${a[0] + dx},${a[1]} ${b[0] - dx},${b[1]} ${b[0]},${b[1]}`; };
@@ -171,6 +192,13 @@ function bubble(key, content, dy = 8) {
   const b = box(N[key]); const el = h("div", { class: "bubble", style: `left:${b.x}px;top:${b.y + b.h + dy}px;opacity:0` }, content);
   stage.insertBefore(el, cursor); requestAnimationFrame(() => el.style.opacity = 1); return el;
 }
+// A folder: the back with its tab, and a lighter front flap. It holds a copy of the academy repository.
+const FOLDER = `<svg class="ico" viewBox="0 0 40 32" aria-hidden="true">
+  <path d="M3 4.5A2.5 2.5 0 0 1 5.5 2h9.2a2.5 2.5 0 0 1 1.9.9L19 5.8h15.5A2.5 2.5 0 0 1 37 8.3V27.5a2.5 2.5 0 0 1-2.5 2.5h-29A2.5 2.5 0 0 1 3 27.5z" fill="var(--t-WORKSPACE)"/>
+  <path d="M3 11.5A2.5 2.5 0 0 1 5.5 9h29A2.5 2.5 0 0 1 37 11.5v16a2.5 2.5 0 0 1-2.5 2.5h-29A2.5 2.5 0 0 1 3 27.5z" fill="var(--t-WORKSPACE)"/>
+  <path d="M3 11.5A2.5 2.5 0 0 1 5.5 9h29A2.5 2.5 0 0 1 37 11.5v16a2.5 2.5 0 0 1-2.5 2.5h-29A2.5 2.5 0 0 1 3 27.5z" fill="#fff" opacity=".22"/>
+  <path d="M5.5 9.6h29" stroke="#fff" stroke-opacity=".45" stroke-width="1"/>
+</svg>`;
 function wave(n = 18) { return h("div", { class: "wave" }, h("span", { class: "play" }), Array.from({ length: n }, (_, i) => h("i", { style: `height:${4 + Math.round(16 * Math.abs(Math.sin(i * 1.7) * Math.cos(i * .6)))}px` }))); }
 function el(html, style, cls = "panel") { const e = h("div", { class: cls, style: style + ";opacity:0", html }); stage.insertBefore(e, cursor); requestAnimationFrame(() => e.style.opacity = 1); return e; }
 
@@ -450,20 +478,20 @@ const CH = [
   } },
 
   { title: "The academy pipeline", run: async () => {
-    const repo = el("", "left:14px;top:40px", "folder"); repo.innerHTML = `<div class="ico"></div><b>i5-ai-academy</b><span class="muted">your working copy</span>`;
+    const repo = el("", "left:14px;top:40px", "folder"); repo.innerHTML = `${FOLDER}<b>i5-ai-academy</b><span class="muted">your working copy</span>`;
     const row1 = [["ws", "Workspace", 0], ["brief", "Topic brief", 1], ["write", "Write", 1], ["check", "Check", 1]], row2 = [["voice", "Voice", 1], ["timing", "Timing", 1], ["render", "Render", 1], ["qa", "QA", 1]];
     row1.forEach(([k, t, i], j) => node(k, { x: 150 + j * 200, y: 60, title: t, cat: "academy", slim: true, ins: i ? [["workspace", "WORKSPACE"]] : [], outs: [["workspace", "WORKSPACE"]] }));
     row2.forEach(([k, t], j) => node(k, { x: 150 + j * 200, y: 280, title: t, cat: "academy", slim: true, ins: [["workspace", "WORKSPACE"]], outs: [["workspace", "WORKSPACE"], ...(k === "render" ? [["video", "VIDEO"]] : [])] }));
     await both(say("The academy nodes run the real video kit of the academy repository, 1 node for each step."), showEach([...row1, ...row2].map(r => r[0]), 250));
     await wires([["a", ["ws", "workspace"], ["brief", "workspace"]], ["b", ["brief", "workspace"], ["write", "workspace"]], ["c", ["write", "workspace"], ["check", "workspace"]],
       ["d", ["check", "workspace"], ["voice", "workspace"]], ["e", ["voice", "workspace"], ["timing", "workspace"]], ["f", ["timing", "workspace"], ["render", "workspace"]], ["g", ["render", "workspace"], ["qa", "workspace"]]], true);
-    const fl = el("", "left:30px;top:60px", "folder small"); fl.innerHTML = `<div class="ico"></div>`;
+    const fl = el("", "left:30px;top:60px", "folder small"); fl.innerHTML = `${FOLDER}`;
     await wait(200); fl.style.left = "170px"; fl.style.top = "130px";
     const ok = pill(10, 140, "never changes ✓", "ok");
     await say("Workspace makes a copy of the repository, for 1 video. The playground works in the copy, so your working copy never changes.", 400);
     await both(say("Each step makes its own copy of the workspace that it gets. So 2 branches of 1 graph never write over each other."),
-      (async () => { for (const k of ["brief", "write", "check", "voice", "timing", "render", "qa"]) { status(k, "running"); const b = box(N[k]); const f = el(`<div class="ico"></div>`, `left:${b.x + 8}px;top:${b.y + b.h + 8}px`, "folder small"); await wait(500); status(k, "ok"); } })());
-    const costs = [pillAt("write", "costs money · up to 50 min", "bad", 70), pillAt("voice", "about 13 min", "warn", 70), pillAt("render", "about 10 min", "warn", 90)];
+      (async () => { for (const k of ["brief", "write", "check", "voice", "timing", "render", "qa"]) { status(k, "running"); const b = box(N[k]); const f = el(`${FOLDER}`, `left:${b.x + 8}px;top:${b.y + b.h + 8}px`, "folder small"); await wait(500); status(k, "ok"); } })());
+    const costs = [pillAt("write", "costs money · up to 50 min", "bad", 108), pillAt("voice", "about 13 min", "warn", 108), pillAt("render", "about 10 min", "warn", 136)];
     await say("Some steps are slow, or cost money. Write costs money and can take 50 minutes. Voice takes about 13 minutes. Render takes about 10.", 600);
     fadeOut(costs);
     stage.querySelectorAll(".folder.small").forEach(f => f !== fl && f.remove());
@@ -508,15 +536,33 @@ function renderNav() {
   $("#prev").disabled = P.ch === 0; $("#next").disabled = P.ch === CH.length - 1;
 }
 
-async function go(i) {
-  P.token++; P.ch = Math.max(0, Math.min(CH.length - 1, i)); const my = P.token;
-  if (!P.playing) setPlaying(true);
-  renderNav(); clear(); stage.setAttribute("aria-hidden", "true"); history.replaceState(null, "", `?ch=${P.ch + 1}${qs.get("speed") ? "&speed=" + qs.get("speed") : ""}`);
-  const t = h("div", { class: "title-card" }, h("div", { class: "n" }, `Chapter ${P.ch + 1}`), h("h2", {}, CH[P.ch].title));
+async function chapterBody(i) {
+  const t = h("div", { class: "title-card" }, h("div", { class: "n" }, `Chapter ${i + 1}`), h("h2", {}, CH[i].title));
   stage.append(t); cap.textContent = "";
+  await both(wait(1300), voice(`Chapter ${i + 1}. ${CH[i].title}.`)); t.style.opacity = 0; await wait(450); t.remove();
+  await CH[i].run();
+}
+function restart() { P.token++; cancelAll(); VO.cur = null; VO.audio.pause(); clear(); P.vt = 0; }
+
+async function measure(i) {   // the length of a chapter: run it with no time, out of view
+  const key = `${i}:${Object.keys(VO.clips).length}`;
+  if (P.measured === key) return;
+  restart(); stage.style.visibility = "hidden";
+  const body = chapterBody(i).catch(() => {});
+  await jump(Infinity); await body;
+  P.total = P.vt; P.measured = key; stage.style.visibility = "";
+}
+
+async function go(i, from = 0) {
+  P.ch = Math.max(0, Math.min(CH.length - 1, i));
+  if (!from && !P.playing) setPlaying(true);   // a chapter starts to play; the slider keeps a pause
+  renderNav(); history.replaceState(null, "", `?ch=${P.ch + 1}${qs.get("speed") ? "&speed=" + qs.get("speed") : ""}`);
+  await measure(P.ch);
+  restart(); const my = P.token; stage.setAttribute("aria-hidden", "true");
+  const body = chapterBody(P.ch);
+  if (from > 0) jump(from);
   try {
-    await both(wait(1300), voice(`Chapter ${P.ch + 1}. ${CH[P.ch].title}.`)); t.style.opacity = 0; await wait(450); t.remove();
-    await CH[P.ch].run();
+    await body;
     P.seen.add(P.ch); localStorage.setItem("learnChapters", JSON.stringify([...P.seen])); renderNav();
     if (P.ch < CH.length - 1) {
       cap.textContent = `Next: ${CH[P.ch + 1].title}`; await wait(1800);
@@ -525,15 +571,29 @@ async function go(i) {
   } catch (e) { if (!(e instanceof Cancel)) { console.error(e); cap.textContent = "The animation stopped with an error: " + e.message; } }
 }
 
+// the slider: the place in the chapter
+const seek = $("#seek"), fmt = ms => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+let dragging = false;
+function showTime() {
+  if (!P.total) return;
+  seek.max = Math.round(P.total);
+  if (!dragging && !P.skipping) seek.value = Math.min(P.vt, P.total);
+  $("#time").textContent = `${fmt(dragging ? Number(seek.value) : Math.min(P.vt, P.total))} / ${fmt(P.total)}`;
+  seek.style.setProperty("--fill", `${(Number(seek.value) / P.total) * 100}%`);
+}
+seek.addEventListener("input", () => { dragging = true; showTime(); });
+seek.addEventListener("change", () => { dragging = false; go(P.ch, Number(seek.value)); });
+
 function setVoice(v) { VO.on = v; localStorage.setItem("learnVoice", v ? "on" : "off"); $("#voice").textContent = v ? "Voice: on" : "Voice: off"; $("#voice").setAttribute("aria-pressed", String(v)); if (!v) VO.audio.pause(); }
 $("#voice").onclick = () => setVoice(!VO.on);
 function setPlaying(v) { P.playing = v; $("#play").textContent = v ? "Pause" : "Play"; frame.style.opacity = v ? 1 : .85; }
 $("#play").onclick = () => setPlaying(!P.playing);
 $("#prev").onclick = () => go(P.ch - 1);
+function setSpeed(v) { P.speed = v; if (!qs.get("speed")) localStorage.setItem("learnSpeed", String(v)); VO.audio.playbackRate = Math.min(4, v); }
 $("#next").onclick = () => go(P.ch + 1);
 $("#again").onclick = () => go(P.ch);
 $("#speed").value = String(P.speed); if ($("#speed").value !== String(P.speed)) $("#speed").append(h("option", { value: P.speed, selected: true }, P.speed + "×"));
-$("#speed").onchange = e => { P.speed = Number(e.target.value); VO.audio.playbackRate = Math.min(4, P.speed); };
+$("#speed").onchange = e => setSpeed(Number(e.target.value));
 window.addEventListener("keydown", e => {
   if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)) return;
   if (e.key === " ") { e.preventDefault(); setPlaying(!P.playing); }
