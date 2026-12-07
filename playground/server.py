@@ -131,6 +131,9 @@ class H(BaseHTTPRequestHandler):
         try:
             if p == "/" or p == "/index.html": return self.send_file(os.path.join(UI, "index.html"))
             if p == "/learn": return self.send_file(os.path.join(UI, "learn.html"))
+            if m := re.match(r"^/narration/([\w.-]+)$", p):   # the voice of the guide: python3 -m playground narrate
+                f = os.path.join(E.DATA, "narration", m.group(1))
+                return self.send_file(f) if os.path.exists(f) else self.err(404, "no narration: run python3 -m playground narrate")
             if p.startswith("/ui/"):
                 f = os.path.join(UI, p[4:])
                 return self.send_file(f) if inside(f, UI) else self.err(403, "outside ui/")

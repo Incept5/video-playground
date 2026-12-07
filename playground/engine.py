@@ -212,6 +212,9 @@ class Run:
         inputs = {name: values[a][ao] for name, (a, ao) in ups.items()}
         key = node_key(cls, params, {name: f"{keys[a]}:{ao}" for name, (a, ao) in ups.items()})
         keys[nid], st["key"] = key, key
+        # a node fed by a node that ran again with no cache runs again too: it must use the new result, not the
+        # result of the old take that has the same key in the cache
+        if any(a in self.fresh for a, _ in ups.values()): self.fresh.add(nid); st["note"] = "ran again: a node before it made a new result"
         cdir, log = os.path.join(CACHE, key), os.path.join(self.dir, "logs", f"{nid}.txt")
         done = os.path.join(cdir, "outputs.json")
         with key_lock(key):

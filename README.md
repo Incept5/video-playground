@@ -16,6 +16,18 @@ New here? Open http://127.0.0.1:8188/learn: an animated guide in 9 short chapter
 node is, links and types, a run, the cache, the models, compare, the academy pipeline, and your first 10 minutes. The
 button **Learn** in the playground opens the guide, or a tour of the parts of the page.
 
+The guide is narrated by the voice of the academy pipeline (Qwen3-TTS 1.7B, which copies
+`voice/samples/drama3-voice1.wav` of the academy). The playground makes this voice itself, with a graph (D7):
+
+```
+python3 -m playground narrate        # about 15 seconds for each new caption; a caption that did not change is cached
+```
+
+It writes `graphs/learn-narration.json` (for each caption: Text, Speak, Transcribe, Word error, Accent), runs it, makes
+a take again if its word error is above 0.06 or it is not British (up to 3 takes, as the academy does), and writes the
+clips to `data/narration/`. Run it again after a change to a caption in `ui/learn.js`. With no clips, the guide shows
+the captions with no sound.
+
 It needs Python 3.10 or later and ffmpeg. The playground itself uses only the Python standard library: there is
 nothing to install. The academy nodes and the voice nodes use the Python of the Academy kit
 (`$ACADEMY_ROOT/.venv-tts/bin/python`, with mlx-audio, mlx-whisper and skia). `ACADEMY_ROOT` is
@@ -171,6 +183,7 @@ python3 -m playground run graphs/academy-pace.json --sweep n2.tail=1.2,2.4  # 2 
 python3 -m playground run graphs/hello-voices.json --set n4.model=qwen3-tts-0.6b --fresh n4
 python3 -m playground runs
 python3 -m playground compare <run id> <run id>
+python3 -m playground narrate                                               # the voice of the animated guide
 python3 -m unittest                                                         # the tests of the engine
 ```
 
@@ -184,7 +197,8 @@ models.json   the team list of models (D5); models.local.json, not in Git, is th
 ui/           the page: index.html, app.js, style.css; the animated guide: learn.html, learn.js, learn.css. No build step
 graphs/       the graphs, 1 JSON file each
 tests/        the tests of the engine
-data/         not in Git: cache/ (the results of nodes) and runs/ (the records and the logs)
+data/         not in Git: cache/ (the results of nodes), runs/ (the records and the logs), narration/ (the voice of
+              the guide)
 ```
 
 ## What the playground does not do

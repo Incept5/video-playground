@@ -89,6 +89,10 @@ class T(unittest.TestCase):
     def test_fresh(self):
         run(G); r = run(G, fresh=["s"])
         self.assertEqual(r["nodes"]["s"]["status"], "ok"); self.assertEqual(r["nodes"]["x"]["status"], "cached")
+        # the nodes after a fresh node run again: they must see the new result (a new voice take), not the old one
+        run(G); r = run(G, fresh=["x"])
+        self.assertEqual(r["nodes"]["x"]["status"], "ok"); self.assertEqual(r["nodes"]["s"]["status"], "ok")
+        self.assertEqual(r["nodes"]["y"]["status"], "cached")
 
     def test_failure(self):
         g = graph([("x", "t.Num", {"n": 7}), ("f", "t.Fail", {}), ("s", "t.Add", {})], [("x.n", "f.a"), ("f.n", "s.a")])
@@ -180,6 +184,21 @@ class Packs(unittest.TestCase):
             sp = cls.spec()
             self.assertIn(sp["stage"], ("start", "step", "check", "result", "note"), t)
             for o in sp["outputs"]: self.assertTrue(o["doc"], f"{t}.{o['name']} has no text in output_docs")
+
+
+class Narration(unittest.TestCase):
+    def test_captions_and_key(self):
+        from playground import narrate as NR
+        texts = NR.captions()
+        self.assertGreater(len(texts), 50)
+        self.assertEqual(len(texts), len(set(NR.key(t) for t in texts)))   # no 2 captions share a clip
+        self.assertEqual(NR.key("abc"), "1a47e90b")                          # the same key as clipKey() in ui/learn.js
+        self.assertIn("Qwen 3 TTS", NR.spoken("Qwen3-TTS can copy a voice clip."))
+
+    def test_numbers_are_words(self):
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "nodes"))
+        import voice
+        self.assertEqual(voice.wer("It takes 13 minutes and 1 try", "it takes thirteen minutes and one try"), 0)
 
 
 if __name__ == "__main__":

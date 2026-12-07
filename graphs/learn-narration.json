@@ -1,0 +1,6751 @@
+{
+ "name": "learn-narration",
+ "nodes": [
+  {
+   "id": "note",
+   "type": "core.Note",
+   "pos": [
+    40,
+    -220
+   ],
+   "params": {
+    "text": "The voice of the animated guide. Made by `python3 -m playground narrate`, which writes this graph from the captions in ui/learn.js: do not change it by hand. Each row: 1 caption, spoken by the academy voice, then heard back by Whisper and checked for its words and its accent."
+   }
+  },
+  {
+   "id": "ta9130762",
+   "type": "core.Text",
+   "pos": [
+    40,
+    0
+   ],
+   "params": {
+    "text": "An explainer video is made in steps. Each step is 1 program that does 1 job."
+   }
+  },
+  {
+   "id": "sa9130762",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    0
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "ra9130762",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    0
+   ],
+   "params": {}
+  },
+  {
+   "id": "wa9130762",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    0
+   ],
+   "params": {}
+  },
+  {
+   "id": "aa9130762",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    110
+   ],
+   "params": {}
+  },
+  {
+   "id": "t7f813537",
+   "type": "core.Text",
+   "pos": [
+    40,
+    230
+   ],
+   "params": {
+    "text": "A writer model writes the script. A voice model speaks it. A renderer draws the pictures and makes the video."
+   }
+  },
+  {
+   "id": "s7f813537",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    230
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "r7f813537",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    230
+   ],
+   "params": {}
+  },
+  {
+   "id": "w7f813537",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    230
+   ],
+   "params": {}
+  },
+  {
+   "id": "a7f813537",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    340
+   ],
+   "params": {}
+  },
+  {
+   "id": "t69c4bf44",
+   "type": "core.Text",
+   "pos": [
+    40,
+    460
+   ],
+   "params": {
+    "text": "In the playground, each step is a box on a canvas. A box is a node."
+   }
+  },
+  {
+   "id": "s69c4bf44",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    460
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "r69c4bf44",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    460
+   ],
+   "params": {}
+  },
+  {
+   "id": "w69c4bf44",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    460
+   ],
+   "params": {}
+  },
+  {
+   "id": "a69c4bf44",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    570
+   ],
+   "params": {}
+  },
+  {
+   "id": "t85597ef9",
+   "type": "core.Text",
+   "pos": [
+    40,
+    690
+   ],
+   "params": {
+    "text": "A line from 1 node to the next is a link. A link takes the result of 1 step to the next step."
+   }
+  },
+  {
+   "id": "s85597ef9",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    690
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "r85597ef9",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    690
+   ],
+   "params": {}
+  },
+  {
+   "id": "w85597ef9",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    690
+   ],
+   "params": {}
+  },
+  {
+   "id": "a85597ef9",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    800
+   ],
+   "params": {}
+  },
+  {
+   "id": "te25c92bf",
+   "type": "core.Text",
+   "pos": [
+    40,
+    920
+   ],
+   "params": {
+    "text": "Nodes and links together make a graph. You keep a graph as 1 file."
+   }
+  },
+  {
+   "id": "se25c92bf",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    920
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "re25c92bf",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    920
+   ],
+   "params": {}
+  },
+  {
+   "id": "we25c92bf",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    920
+   ],
+   "params": {}
+  },
+  {
+   "id": "ae25c92bf",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    1030
+   ],
+   "params": {}
+  },
+  {
+   "id": "t64c0fa0d",
+   "type": "core.Text",
+   "pos": [
+    40,
+    1150
+   ],
+   "params": {
+    "text": "The playground is for tests. Change 1 step, run the graph again, and compare the 2 results."
+   }
+  },
+  {
+   "id": "s64c0fa0d",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    1150
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "r64c0fa0d",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    1150
+   ],
+   "params": {}
+  },
+  {
+   "id": "w64c0fa0d",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    1150
+   ],
+   "params": {}
+  },
+  {
+   "id": "a64c0fa0d",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    1260
+   ],
+   "params": {}
+  },
+  {
+   "id": "t529c8ad4",
+   "type": "core.Text",
+   "pos": [
+    40,
+    1380
+   ],
+   "params": {
+    "text": "This is 1 node: Speak. It turns a text into a voice."
+   }
+  },
+  {
+   "id": "s529c8ad4",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    1380
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "r529c8ad4",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    1380
+   ],
+   "params": {}
+  },
+  {
+   "id": "w529c8ad4",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    1380
+   ],
+   "params": {}
+  },
+  {
+   "id": "a529c8ad4",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    1490
+   ],
+   "params": {}
+  },
+  {
+   "id": "t814f6721",
+   "type": "core.Text",
+   "pos": [
+    40,
+    1610
+   ],
+   "params": {
+    "text": "The dots on the left are the inputs. The node gets its data there, from the nodes before it."
+   }
+  },
+  {
+   "id": "s814f6721",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    1610
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "r814f6721",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    1610
+   ],
+   "params": {}
+  },
+  {
+   "id": "w814f6721",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    1610
+   ],
+   "params": {}
+  },
+  {
+   "id": "a814f6721",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    1720
+   ],
+   "params": {}
+  },
+  {
+   "id": "t8433c077",
+   "type": "core.Text",
+   "pos": [
+    40,
+    1840
+   ],
+   "params": {
+    "text": "An input with a grey name is optional. The node works without it."
+   }
+  },
+  {
+   "id": "s8433c077",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    1840
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "r8433c077",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    1840
+   ],
+   "params": {}
+  },
+  {
+   "id": "w8433c077",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    1840
+   ],
+   "params": {}
+  },
+  {
+   "id": "a8433c077",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    1950
+   ],
+   "params": {}
+  },
+  {
+   "id": "tacca43ec",
+   "type": "core.Text",
+   "pos": [
+    40,
+    2070
+   ],
+   "params": {
+    "text": "The dots on the right are the outputs. The node gives its results there, to the nodes after it."
+   }
+  },
+  {
+   "id": "sacca43ec",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    2070
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "racca43ec",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    2070
+   ],
+   "params": {}
+  },
+  {
+   "id": "wacca43ec",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    2070
+   ],
+   "params": {}
+  },
+  {
+   "id": "aacca43ec",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    2180
+   ],
+   "params": {}
+  },
+  {
+   "id": "t83450d03",
+   "type": "core.Text",
+   "pos": [
+    40,
+    2300
+   ],
+   "params": {
+    "text": "The colour of a dot is the type of the data. Green is audio, grey is text, red is video. Only the same colours link."
+   }
+  },
+  {
+   "id": "s83450d03",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    2300
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "r83450d03",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    2300
+   ],
+   "params": {}
+  },
+  {
+   "id": "w83450d03",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    2300
+   ],
+   "params": {}
+  },
+  {
+   "id": "a83450d03",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    2410
+   ],
+   "params": {}
+  },
+  {
+   "id": "td018ef21",
+   "type": "core.Text",
+   "pos": [
+    40,
+    2530
+   ],
+   "params": {
+    "text": "Under the dots are the settings, for example the model. Click a node to see all of its settings."
+   }
+  },
+  {
+   "id": "sd018ef21",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    2530
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "rd018ef21",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    2530
+   ],
+   "params": {}
+  },
+  {
+   "id": "wd018ef21",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    2530
+   ],
+   "params": {}
+  },
+  {
+   "id": "ad018ef21",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    2640
+   ],
+   "params": {}
+  },
+  {
+   "id": "t0d5dacd5",
+   "type": "core.Text",
+   "pos": [
+    40,
+    2760
+   ],
+   "params": {
+    "text": "Each node also has a tag. The tag says where the node goes in a pipeline: start, step, check or result."
+   }
+  },
+  {
+   "id": "s0d5dacd5",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    2760
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "r0d5dacd5",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    2760
+   ],
+   "params": {}
+  },
+  {
+   "id": "w0d5dacd5",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    2760
+   ],
+   "params": {}
+  },
+  {
+   "id": "a0d5dacd5",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    2870
+   ],
+   "params": {}
+  },
+  {
+   "id": "t2c98efbc",
+   "type": "core.Text",
+   "pos": [
+    40,
+    2990
+   ],
+   "params": {
+    "text": "The dot in the title is the status of the node: grey, blue when it runs, green when it is done."
+   }
+  },
+  {
+   "id": "s2c98efbc",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    2990
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "r2c98efbc",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    2990
+   ],
+   "params": {}
+  },
+  {
+   "id": "w2c98efbc",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    2990
+   ],
+   "params": {}
+  },
+  {
+   "id": "a2c98efbc",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    3100
+   ],
+   "params": {}
+  },
+  {
+   "id": "t1dfff593",
+   "type": "core.Text",
+   "pos": [
+    40,
+    3220
+   ],
+   "params": {
+    "text": "To link 2 nodes, drag from an output to an input."
+   }
+  },
+  {
+   "id": "s1dfff593",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    3220
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "r1dfff593",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    3220
+   ],
+   "params": {}
+  },
+  {
+   "id": "w1dfff593",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    3220
+   ],
+   "params": {}
+  },
+  {
+   "id": "a1dfff593",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    3330
+   ],
+   "params": {}
+  },
+  {
+   "id": "t593d4a06",
+   "type": "core.Text",
+   "pos": [
+    40,
+    3450
+   ],
+   "params": {
+    "text": "Text gives text. Speak needs text. The colours are the same, so the link is made."
+   }
+  },
+  {
+   "id": "s593d4a06",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    3450
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "r593d4a06",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    3450
+   ],
+   "params": {}
+  },
+  {
+   "id": "w593d4a06",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    3450
+   ],
+   "params": {}
+  },
+  {
+   "id": "a593d4a06",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    3560
+   ],
+   "params": {}
+  },
+  {
+   "id": "t7109b113",
+   "type": "core.Text",
+   "pos": [
+    40,
+    3680
+   ],
+   "params": {
+    "text": "Speak gives audio. Transcribe needs a file, and an audio is a file. The link is made."
+   }
+  },
+  {
+   "id": "s7109b113",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    3680
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "r7109b113",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    3680
+   ],
+   "params": {}
+  },
+  {
+   "id": "w7109b113",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    3680
+   ],
+   "params": {}
+  },
+  {
+   "id": "a7109b113",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    3790
+   ],
+   "params": {}
+  },
+  {
+   "id": "t31082982",
+   "type": "core.Text",
+   "pos": [
+    40,
+    3910
+   ],
+   "params": {
+    "text": "Speak gives audio, but the script of Word error is text. The types do not agree, so the playground makes no link."
+   }
+  },
+  {
+   "id": "s31082982",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    3910
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "r31082982",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    3910
+   ],
+   "params": {}
+  },
+  {
+   "id": "w31082982",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    3910
+   ],
+   "params": {}
+  },
+  {
+   "id": "a31082982",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    4020
+   ],
+   "params": {}
+  },
+  {
+   "id": "t3fde34d0",
+   "type": "core.Text",
+   "pos": [
+    40,
+    4140
+   ],
+   "params": {
+    "text": "Word error needs 2 texts: the script, and the words that Whisper heard."
+   }
+  },
+  {
+   "id": "s3fde34d0",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    4140
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "r3fde34d0",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    4140
+   ],
+   "params": {}
+  },
+  {
+   "id": "w3fde34d0",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    4140
+   ],
+   "params": {}
+  },
+  {
+   "id": "a3fde34d0",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    4250
+   ],
+   "params": {}
+  },
+  {
+   "id": "tad08420d",
+   "type": "core.Text",
+   "pos": [
+    40,
+    4370
+   ],
+   "params": {
+    "text": "1 output can feed many inputs. 1 input takes only 1 link."
+   }
+  },
+  {
+   "id": "sad08420d",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    4370
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "rad08420d",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    4370
+   ],
+   "params": {}
+  },
+  {
+   "id": "wad08420d",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    4370
+   ],
+   "params": {}
+  },
+  {
+   "id": "aad08420d",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    4480
+   ],
+   "params": {}
+  },
+  {
+   "id": "t415c0edb",
+   "type": "core.Text",
+   "pos": [
+    40,
+    4600
+   ],
+   "params": {
+    "text": "Not sure what comes next? Click a dot. The playground lists each node that fits it, with the results and checks first."
+   }
+  },
+  {
+   "id": "s415c0edb",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    4600
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "r415c0edb",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    4600
+   ],
+   "params": {}
+  },
+  {
+   "id": "w415c0edb",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    4600
+   ],
+   "params": {}
+  },
+  {
+   "id": "a415c0edb",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    4710
+   ],
+   "params": {}
+  },
+  {
+   "id": "t891f3df2",
+   "type": "core.Text",
+   "pos": [
+    40,
+    4830
+   ],
+   "params": {
+    "text": "Click a node in the list. It goes on the canvas with its link made. A click on an input lists the nodes that can feed it."
+   }
+  },
+  {
+   "id": "s891f3df2",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    4830
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "r891f3df2",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    4830
+   ],
+   "params": {}
+  },
+  {
+   "id": "w891f3df2",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    4830
+   ],
+   "params": {}
+  },
+  {
+   "id": "a891f3df2",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    4940
+   ],
+   "params": {}
+  },
+  {
+   "id": "taaee8436",
+   "type": "core.Text",
+   "pos": [
+    40,
+    5060
+   ],
+   "params": {
+    "text": "To remove a link, click it and press Delete, or drag it off its input."
+   }
+  },
+  {
+   "id": "saaee8436",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    5060
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "raaee8436",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    5060
+   ],
+   "params": {}
+  },
+  {
+   "id": "waaee8436",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    5060
+   ],
+   "params": {}
+  },
+  {
+   "id": "aaaee8436",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    5170
+   ],
+   "params": {}
+  },
+  {
+   "id": "tf89d55e7",
+   "type": "core.Text",
+   "pos": [
+    40,
+    5290
+   ],
+   "params": {
+    "text": "This is the graph hello voices. 1 line is spoken by 2 voices, and each take is checked."
+   }
+  },
+  {
+   "id": "sf89d55e7",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    5290
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "rf89d55e7",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    5290
+   ],
+   "params": {}
+  },
+  {
+   "id": "wf89d55e7",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    5290
+   ],
+   "params": {}
+  },
+  {
+   "id": "af89d55e7",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    5400
+   ],
+   "params": {}
+  },
+  {
+   "id": "t6d01dff5",
+   "type": "core.Text",
+   "pos": [
+    40,
+    5520
+   ],
+   "params": {
+    "text": "Press Run."
+   }
+  },
+  {
+   "id": "s6d01dff5",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    5520
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "r6d01dff5",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    5520
+   ],
+   "params": {}
+  },
+  {
+   "id": "w6d01dff5",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    5520
+   ],
+   "params": {}
+  },
+  {
+   "id": "a6d01dff5",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    5630
+   ],
+   "params": {}
+  },
+  {
+   "id": "t4c92f16d",
+   "type": "core.Text",
+   "pos": [
+    40,
+    5750
+   ],
+   "params": {
+    "text": "The engine runs the nodes in the order of the links. A node starts when the nodes that feed it are done."
+   }
+  },
+  {
+   "id": "s4c92f16d",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    5750
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "r4c92f16d",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    5750
+   ],
+   "params": {}
+  },
+  {
+   "id": "w4c92f16d",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    5750
+   ],
+   "params": {}
+  },
+  {
+   "id": "a4c92f16d",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    5860
+   ],
+   "params": {}
+  },
+  {
+   "id": "t5fecb5ec",
+   "type": "core.Text",
+   "pos": [
+    40,
+    5980
+   ],
+   "params": {
+    "text": "Each node now has a result: the audio, the words that Whisper heard, and the word error."
+   }
+  },
+  {
+   "id": "s5fecb5ec",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    5980
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "r5fecb5ec",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    5980
+   ],
+   "params": {}
+  },
+  {
+   "id": "w5fecb5ec",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    5980
+   ],
+   "params": {}
+  },
+  {
+   "id": "a5fecb5ec",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    6090
+   ],
+   "params": {}
+  },
+  {
+   "id": "tc2fad2d1",
+   "type": "core.Text",
+   "pos": [
+    40,
+    6210
+   ],
+   "params": {
+    "text": "A word error of 0 means that Whisper heard each word of the script. zero point one means that 1 word in 10 was wrong."
+   }
+  },
+  {
+   "id": "sc2fad2d1",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    6210
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "rc2fad2d1",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    6210
+   ],
+   "params": {}
+  },
+  {
+   "id": "wc2fad2d1",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    6210
+   ],
+   "params": {}
+  },
+  {
+   "id": "ac2fad2d1",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    6320
+   ],
+   "params": {}
+  },
+  {
+   "id": "t715b4bb6",
+   "type": "core.Text",
+   "pos": [
+    40,
+    6440
+   ],
+   "params": {
+    "text": "Click a node to see its result in the inspector. Play the audio, look at the video, read the log."
+   }
+  },
+  {
+   "id": "s715b4bb6",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    6440
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "r715b4bb6",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    6440
+   ],
+   "params": {}
+  },
+  {
+   "id": "w715b4bb6",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    6440
+   ],
+   "params": {}
+  },
+  {
+   "id": "a715b4bb6",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    6550
+   ],
+   "params": {}
+  },
+  {
+   "id": "tc6102dae",
+   "type": "core.Text",
+   "pos": [
+    40,
+    6670
+   ],
+   "params": {
+    "text": "Each run is kept: the graph as it was, and the result and the log of each node. Press Runs to see them."
+   }
+  },
+  {
+   "id": "sc6102dae",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    6670
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "rc6102dae",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    6670
+   ],
+   "params": {}
+  },
+  {
+   "id": "wc6102dae",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    6670
+   ],
+   "params": {}
+  },
+  {
+   "id": "ac6102dae",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    6780
+   ],
+   "params": {}
+  },
+  {
+   "id": "tfce0e250",
+   "type": "core.Text",
+   "pos": [
+    40,
+    6900
+   ],
+   "params": {
+    "text": "Each node has a key. The key is a hash of the code of the node, its settings, and the keys of the nodes before it."
+   }
+  },
+  {
+   "id": "sfce0e250",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    6900
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "rfce0e250",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    6900
+   ],
+   "params": {}
+  },
+  {
+   "id": "wfce0e250",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    6900
+   ],
+   "params": {}
+  },
+  {
+   "id": "afce0e250",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    7010
+   ],
+   "params": {}
+  },
+  {
+   "id": "tdc4b56ff",
+   "type": "core.Text",
+   "pos": [
+    40,
+    7130
+   ],
+   "params": {
+    "text": "A hash is a short code that changes when its input changes. The same input always gives the same code."
+   }
+  },
+  {
+   "id": "sdc4b56ff",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    7130
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "rdc4b56ff",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    7130
+   ],
+   "params": {}
+  },
+  {
+   "id": "wdc4b56ff",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    7130
+   ],
+   "params": {}
+  },
+  {
+   "id": "adc4b56ff",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    7240
+   ],
+   "params": {}
+  },
+  {
+   "id": "tb15f97e1",
+   "type": "core.Text",
+   "pos": [
+    40,
+    7360
+   ],
+   "params": {
+    "text": "Now change 1 setting: the model of the second Speak. Its key changes, and so do the keys of the nodes after it."
+   }
+  },
+  {
+   "id": "sb15f97e1",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    7360
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "rb15f97e1",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    7360
+   ],
+   "params": {}
+  },
+  {
+   "id": "wb15f97e1",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    7360
+   ],
+   "params": {}
+  },
+  {
+   "id": "ab15f97e1",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    7470
+   ],
+   "params": {}
+  },
+  {
+   "id": "t228922dd",
+   "type": "core.Text",
+   "pos": [
+    40,
+    7590
+   ],
+   "params": {
+    "text": "Press Run again."
+   }
+  },
+  {
+   "id": "s228922dd",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    7590
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "r228922dd",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    7590
+   ],
+   "params": {}
+  },
+  {
+   "id": "w228922dd",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    7590
+   ],
+   "params": {}
+  },
+  {
+   "id": "a228922dd",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    7700
+   ],
+   "params": {}
+  },
+  {
+   "id": "t489febf8",
+   "type": "core.Text",
+   "pos": [
+    40,
+    7820
+   ],
+   "params": {
+    "text": "A node with the same key as before does not run. Its result comes from the cache, in 0 seconds. Purple means from the cache."
+   }
+  },
+  {
+   "id": "s489febf8",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    7820
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "r489febf8",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    7820
+   ],
+   "params": {}
+  },
+  {
+   "id": "w489febf8",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    7820
+   ],
+   "params": {}
+  },
+  {
+   "id": "a489febf8",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    7930
+   ],
+   "params": {}
+  },
+  {
+   "id": "tcf6879c5",
+   "type": "core.Text",
+   "pos": [
+    40,
+    8050
+   ],
+   "params": {
+    "text": "Only the changed node and the nodes after it ran. So a test of the pauses does not wait 13 minutes for a new voice."
+   }
+  },
+  {
+   "id": "scf6879c5",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    8050
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "rcf6879c5",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    8050
+   ],
+   "params": {}
+  },
+  {
+   "id": "wcf6879c5",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    8050
+   ],
+   "params": {}
+  },
+  {
+   "id": "acf6879c5",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    8160
+   ],
+   "params": {}
+  },
+  {
+   "id": "t37cc356c",
+   "type": "core.Text",
+   "pos": [
+    40,
+    8280
+   ],
+   "params": {
+    "text": "A voice model gives a different take each time. To get a new take with the same settings, use Run again, no cache."
+   }
+  },
+  {
+   "id": "s37cc356c",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    8280
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "r37cc356c",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    8280
+   ],
+   "params": {}
+  },
+  {
+   "id": "w37cc356c",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    8280
+   ],
+   "params": {}
+  },
+  {
+   "id": "a37cc356c",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    8390
+   ],
+   "params": {}
+  },
+  {
+   "id": "t426481d4",
+   "type": "core.Text",
+   "pos": [
+    40,
+    8510
+   ],
+   "params": {
+    "text": "Each model that a node can use is on 1 list. Press Models to see the list."
+   }
+  },
+  {
+   "id": "s426481d4",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    8510
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "r426481d4",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    8510
+   ],
+   "params": {}
+  },
+  {
+   "id": "w426481d4",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    8510
+   ],
+   "params": {}
+  },
+  {
+   "id": "a426481d4",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    8620
+   ],
+   "params": {}
+  },
+  {
+   "id": "t3ec76b3d",
+   "type": "core.Text",
+   "pos": [
+    40,
+    8740
+   ],
+   "params": {
+    "text": "The models are in groups by their job: writer, voice, transcriber, and the accent check."
+   }
+  },
+  {
+   "id": "s3ec76b3d",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    8740
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "r3ec76b3d",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    8740
+   ],
+   "params": {}
+  },
+  {
+   "id": "w3ec76b3d",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    8740
+   ],
+   "params": {}
+  },
+  {
+   "id": "a3ec76b3d",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    8850
+   ],
+   "params": {}
+  },
+  {
+   "id": "tf8f78e55",
+   "type": "core.Text",
+   "pos": [
+    40,
+    8970
+   ],
+   "params": {
+    "text": "Turn a model off, and no node shows it. Kokoro is off: it needs a Python package that is not installed."
+   }
+  },
+  {
+   "id": "sf8f78e55",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    8970
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "rf8f78e55",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    8970
+   ],
+   "params": {}
+  },
+  {
+   "id": "wf8f78e55",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    8970
+   ],
+   "params": {}
+  },
+  {
+   "id": "af8f78e55",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    9080
+   ],
+   "params": {}
+  },
+  {
+   "id": "t6a4f2fff",
+   "type": "core.Text",
+   "pos": [
+    40,
+    9200
+   ],
+   "params": {
+    "text": "Press Test to try a model. It does 1 small job, and you hear or read the result next to it."
+   }
+  },
+  {
+   "id": "s6a4f2fff",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    9200
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "r6a4f2fff",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    9200
+   ],
+   "params": {}
+  },
+  {
+   "id": "w6a4f2fff",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    9200
+   ],
+   "params": {}
+  },
+  {
+   "id": "a6a4f2fff",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    9310
+   ],
+   "params": {}
+  },
+  {
+   "id": "t0c77fece",
+   "type": "core.Text",
+   "pos": [
+    40,
+    9430
+   ],
+   "params": {
+    "text": "An adapter is the code that calls 1 family of models, for example MLX audio or Claude CLI. The adapter is in the second column."
+   }
+  },
+  {
+   "id": "s0c77fece",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    9430
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "r0c77fece",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    9430
+   ],
+   "params": {}
+  },
+  {
+   "id": "w0c77fece",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    9430
+   ],
+   "params": {}
+  },
+  {
+   "id": "a0c77fece",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    9540
+   ],
+   "params": {}
+  },
+  {
+   "id": "ta14df777",
+   "type": "core.Text",
+   "pos": [
+    40,
+    9660
+   ],
+   "params": {
+    "text": "In a node, the model is a list. The list shows only the models for the job of that node: here, the voices."
+   }
+  },
+  {
+   "id": "sa14df777",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    9660
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "ra14df777",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    9660
+   ],
+   "params": {}
+  },
+  {
+   "id": "wa14df777",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    9660
+   ],
+   "params": {}
+  },
+  {
+   "id": "aa14df777",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    9770
+   ],
+   "params": {}
+  },
+  {
+   "id": "t5f5a1ad0",
+   "type": "core.Text",
+   "pos": [
+    40,
+    9890
+   ],
+   "params": {
+    "text": "The settings change with the model. Qwen 3 TTS can copy a voice clip. Mac OS Daniel has a rate instead."
+   }
+  },
+  {
+   "id": "s5f5a1ad0",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    9890
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "r5f5a1ad0",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    9890
+   ],
+   "params": {}
+  },
+  {
+   "id": "w5f5a1ad0",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    9890
+   ],
+   "params": {}
+  },
+  {
+   "id": "a5f5a1ad0",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    10000
+   ],
+   "params": {}
+  },
+  {
+   "id": "ta3e1f0cf",
+   "type": "core.Text",
+   "pos": [
+    40,
+    10120
+   ],
+   "params": {
+    "text": "To add a model, press Models, then Add a model. Save it in models dot JSON for the team, or in models dot local dot JSON for you only."
+   }
+  },
+  {
+   "id": "sa3e1f0cf",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    10120
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "ra3e1f0cf",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    10120
+   ],
+   "params": {}
+  },
+  {
+   "id": "wa3e1f0cf",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    10120
+   ],
+   "params": {}
+  },
+  {
+   "id": "aa3e1f0cf",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    10230
+   ],
+   "params": {}
+  },
+  {
+   "id": "t5c922dab",
+   "type": "core.Text",
+   "pos": [
+    40,
+    10350
+   ],
+   "params": {
+    "text": "To compare 2 choices, use a sweep. Press sweep beside a setting, and give 2 values or more."
+   }
+  },
+  {
+   "id": "s5c922dab",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    10350
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "r5c922dab",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    10350
+   ],
+   "params": {}
+  },
+  {
+   "id": "w5c922dab",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    10350
+   ],
+   "params": {}
+  },
+  {
+   "id": "a5c922dab",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    10460
+   ],
+   "params": {}
+  },
+  {
+   "id": "t24a52f8a",
+   "type": "core.Text",
+   "pos": [
+    40,
+    10580
+   ],
+   "params": {
+    "text": "Run then makes 1 run for each value: here, 1 run with Qwen 3 TTS and 1 run with Mac OS Daniel."
+   }
+  },
+  {
+   "id": "s24a52f8a",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    10580
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "r24a52f8a",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    10580
+   ],
+   "params": {}
+  },
+  {
+   "id": "w24a52f8a",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    10580
+   ],
+   "params": {}
+  },
+  {
+   "id": "a24a52f8a",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    10690
+   ],
+   "params": {}
+  },
+  {
+   "id": "t7c64d68f",
+   "type": "core.Text",
+   "pos": [
+    40,
+    10810
+   ],
+   "params": {
+    "text": "Open Runs, select the 2 runs, and press Compare."
+   }
+  },
+  {
+   "id": "s7c64d68f",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    10810
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "r7c64d68f",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    10810
+   ],
+   "params": {}
+  },
+  {
+   "id": "w7c64d68f",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    10810
+   ],
+   "params": {}
+  },
+  {
+   "id": "a7c64d68f",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    10920
+   ],
+   "params": {}
+  },
+  {
+   "id": "tefe2261c",
+   "type": "core.Text",
+   "pos": [
+    40,
+    11040
+   ],
+   "params": {
+    "text": "The compare view shows each node with a different result: the 2 settings, and the 2 results side by side. Listen to both."
+   }
+  },
+  {
+   "id": "sefe2261c",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    11040
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "refe2261c",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    11040
+   ],
+   "params": {}
+  },
+  {
+   "id": "wefe2261c",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    11040
+   ],
+   "params": {}
+  },
+  {
+   "id": "aefe2261c",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    11150
+   ],
+   "params": {}
+  },
+  {
+   "id": "t5f90d9bf",
+   "type": "core.Text",
+   "pos": [
+    40,
+    11270
+   ],
+   "params": {
+    "text": "Both takes have a word error of 0. So the choice is about how each voice sounds, and you hear that here."
+   }
+  },
+  {
+   "id": "s5f90d9bf",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    11270
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "r5f90d9bf",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    11270
+   ],
+   "params": {}
+  },
+  {
+   "id": "w5f90d9bf",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    11270
+   ],
+   "params": {}
+  },
+  {
+   "id": "a5f90d9bf",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    11380
+   ],
+   "params": {}
+  },
+  {
+   "id": "tcddf9c51",
+   "type": "core.Text",
+   "pos": [
+    40,
+    11500
+   ],
+   "params": {
+    "text": "A second way: press Duplicate on a node. The copy keeps the same inputs, so 1 run makes both results."
+   }
+  },
+  {
+   "id": "scddf9c51",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    11500
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "rcddf9c51",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    11500
+   ],
+   "params": {}
+  },
+  {
+   "id": "wcddf9c51",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    11500
+   ],
+   "params": {}
+  },
+  {
+   "id": "acddf9c51",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    11610
+   ],
+   "params": {}
+  },
+  {
+   "id": "t8df401d3",
+   "type": "core.Text",
+   "pos": [
+    40,
+    11730
+   ],
+   "params": {
+    "text": "The academy nodes run the real video kit of the academy repository, 1 node for each step."
+   }
+  },
+  {
+   "id": "s8df401d3",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    11730
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "r8df401d3",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    11730
+   ],
+   "params": {}
+  },
+  {
+   "id": "w8df401d3",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    11730
+   ],
+   "params": {}
+  },
+  {
+   "id": "a8df401d3",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    11840
+   ],
+   "params": {}
+  },
+  {
+   "id": "t650d7935",
+   "type": "core.Text",
+   "pos": [
+    40,
+    11960
+   ],
+   "params": {
+    "text": "Workspace makes a copy of the repository, for 1 video. The playground works in the copy, so your working copy never changes."
+   }
+  },
+  {
+   "id": "s650d7935",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    11960
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "r650d7935",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    11960
+   ],
+   "params": {}
+  },
+  {
+   "id": "w650d7935",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    11960
+   ],
+   "params": {}
+  },
+  {
+   "id": "a650d7935",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    12070
+   ],
+   "params": {}
+  },
+  {
+   "id": "t4bec6b54",
+   "type": "core.Text",
+   "pos": [
+    40,
+    12190
+   ],
+   "params": {
+    "text": "Each step makes its own copy of the workspace that it gets. So 2 branches of 1 graph never write over each other."
+   }
+  },
+  {
+   "id": "s4bec6b54",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    12190
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "r4bec6b54",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    12190
+   ],
+   "params": {}
+  },
+  {
+   "id": "w4bec6b54",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    12190
+   ],
+   "params": {}
+  },
+  {
+   "id": "a4bec6b54",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    12300
+   ],
+   "params": {}
+  },
+  {
+   "id": "t74c72182",
+   "type": "core.Text",
+   "pos": [
+    40,
+    12420
+   ],
+   "params": {
+    "text": "Some steps are slow, or cost money. Write costs money and can take 50 minutes. Voice takes about 13 minutes. Render takes about 10."
+   }
+  },
+  {
+   "id": "s74c72182",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    12420
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "r74c72182",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    12420
+   ],
+   "params": {}
+  },
+  {
+   "id": "w74c72182",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    12420
+   ],
+   "params": {}
+  },
+  {
+   "id": "a74c72182",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    12530
+   ],
+   "params": {}
+  },
+  {
+   "id": "tc0b75667",
+   "type": "core.Text",
+   "pos": [
+    40,
+    12650
+   ],
+   "params": {
+    "text": "Here the cache helps most. Change the pauses in Timing, and press Run."
+   }
+  },
+  {
+   "id": "sc0b75667",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    12650
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "rc0b75667",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    12650
+   ],
+   "params": {}
+  },
+  {
+   "id": "wc0b75667",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    12650
+   ],
+   "params": {}
+  },
+  {
+   "id": "ac0b75667",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    12760
+   ],
+   "params": {}
+  },
+  {
+   "id": "td4dac34d",
+   "type": "core.Text",
+   "pos": [
+    40,
+    12880
+   ],
+   "params": {
+    "text": "Brief, Write, Check and Voice come from the cache. Only Timing, Render and QA run. You wait minutes, not an hour, and pay nothing."
+   }
+  },
+  {
+   "id": "sd4dac34d",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    12880
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "rd4dac34d",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    12880
+   ],
+   "params": {}
+  },
+  {
+   "id": "wd4dac34d",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    12880
+   ],
+   "params": {}
+  },
+  {
+   "id": "ad4dac34d",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    12990
+   ],
+   "params": {}
+  },
+  {
+   "id": "te7179033",
+   "type": "core.Text",
+   "pos": [
+    40,
+    13110
+   ],
+   "params": {
+    "text": "The playground never writes into the academy. A result that you want to keep goes back by hand."
+   }
+  },
+  {
+   "id": "se7179033",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    13110
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "re7179033",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    13110
+   ],
+   "params": {}
+  },
+  {
+   "id": "we7179033",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    13110
+   ],
+   "params": {}
+  },
+  {
+   "id": "ae7179033",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    13220
+   ],
+   "params": {}
+  },
+  {
+   "id": "ta87f1a00",
+   "type": "core.Text",
+   "pos": [
+    40,
+    13340
+   ],
+   "params": {
+    "text": "That is the whole playground. Try these 7 steps now, in the playground."
+   }
+  },
+  {
+   "id": "sa87f1a00",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    13340
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "ra87f1a00",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    13340
+   ],
+   "params": {}
+  },
+  {
+   "id": "wa87f1a00",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    13340
+   ],
+   "params": {}
+  },
+  {
+   "id": "aa87f1a00",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    13450
+   ],
+   "params": {}
+  },
+  {
+   "id": "td18f7669",
+   "type": "core.Text",
+   "pos": [
+    40,
+    13570
+   ],
+   "params": {
+    "text": "Chapter 1. The idea."
+   }
+  },
+  {
+   "id": "sd18f7669",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    13570
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "rd18f7669",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    13570
+   ],
+   "params": {}
+  },
+  {
+   "id": "wd18f7669",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    13570
+   ],
+   "params": {}
+  },
+  {
+   "id": "ad18f7669",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    13680
+   ],
+   "params": {}
+  },
+  {
+   "id": "t6ae5dcaf",
+   "type": "core.Text",
+   "pos": [
+    40,
+    13800
+   ],
+   "params": {
+    "text": "Chapter 2. A node."
+   }
+  },
+  {
+   "id": "s6ae5dcaf",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    13800
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "r6ae5dcaf",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    13800
+   ],
+   "params": {}
+  },
+  {
+   "id": "w6ae5dcaf",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    13800
+   ],
+   "params": {}
+  },
+  {
+   "id": "a6ae5dcaf",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    13910
+   ],
+   "params": {}
+  },
+  {
+   "id": "t44190e8c",
+   "type": "core.Text",
+   "pos": [
+    40,
+    14030
+   ],
+   "params": {
+    "text": "Chapter 3. Links and types."
+   }
+  },
+  {
+   "id": "s44190e8c",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    14030
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "r44190e8c",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    14030
+   ],
+   "params": {}
+  },
+  {
+   "id": "w44190e8c",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    14030
+   ],
+   "params": {}
+  },
+  {
+   "id": "a44190e8c",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    14140
+   ],
+   "params": {}
+  },
+  {
+   "id": "t0f724c90",
+   "type": "core.Text",
+   "pos": [
+    40,
+    14260
+   ],
+   "params": {
+    "text": "Chapter 4. A run."
+   }
+  },
+  {
+   "id": "s0f724c90",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    14260
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "r0f724c90",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    14260
+   ],
+   "params": {}
+  },
+  {
+   "id": "w0f724c90",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    14260
+   ],
+   "params": {}
+  },
+  {
+   "id": "a0f724c90",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    14370
+   ],
+   "params": {}
+  },
+  {
+   "id": "t02f2db76",
+   "type": "core.Text",
+   "pos": [
+    40,
+    14490
+   ],
+   "params": {
+    "text": "Chapter 5. The cache."
+   }
+  },
+  {
+   "id": "s02f2db76",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    14490
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "r02f2db76",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    14490
+   ],
+   "params": {}
+  },
+  {
+   "id": "w02f2db76",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    14490
+   ],
+   "params": {}
+  },
+  {
+   "id": "a02f2db76",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    14600
+   ],
+   "params": {}
+  },
+  {
+   "id": "te09bc5c9",
+   "type": "core.Text",
+   "pos": [
+    40,
+    14720
+   ],
+   "params": {
+    "text": "Chapter 6. The models."
+   }
+  },
+  {
+   "id": "se09bc5c9",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    14720
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "re09bc5c9",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    14720
+   ],
+   "params": {}
+  },
+  {
+   "id": "we09bc5c9",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    14720
+   ],
+   "params": {}
+  },
+  {
+   "id": "ae09bc5c9",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    14830
+   ],
+   "params": {}
+  },
+  {
+   "id": "t956ee80e",
+   "type": "core.Text",
+   "pos": [
+    40,
+    14950
+   ],
+   "params": {
+    "text": "Chapter 7. Compare."
+   }
+  },
+  {
+   "id": "s956ee80e",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    14950
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "r956ee80e",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    14950
+   ],
+   "params": {}
+  },
+  {
+   "id": "w956ee80e",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    14950
+   ],
+   "params": {}
+  },
+  {
+   "id": "a956ee80e",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    15060
+   ],
+   "params": {}
+  },
+  {
+   "id": "t25e4315d",
+   "type": "core.Text",
+   "pos": [
+    40,
+    15180
+   ],
+   "params": {
+    "text": "Chapter 8. The academy pipeline."
+   }
+  },
+  {
+   "id": "s25e4315d",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    15180
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "r25e4315d",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    15180
+   ],
+   "params": {}
+  },
+  {
+   "id": "w25e4315d",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    15180
+   ],
+   "params": {}
+  },
+  {
+   "id": "a25e4315d",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    15290
+   ],
+   "params": {}
+  },
+  {
+   "id": "t4237636c",
+   "type": "core.Text",
+   "pos": [
+    40,
+    15410
+   ],
+   "params": {
+    "text": "Chapter 9. Your first 10 minutes."
+   }
+  },
+  {
+   "id": "s4237636c",
+   "type": "voice.Speak",
+   "pos": [
+    380,
+    15410
+   ],
+   "params": {
+    "model": "qwen3-tts-1.7b"
+   }
+  },
+  {
+   "id": "r4237636c",
+   "type": "voice.Transcribe",
+   "pos": [
+    720,
+    15410
+   ],
+   "params": {}
+  },
+  {
+   "id": "w4237636c",
+   "type": "voice.WordError",
+   "pos": [
+    1060,
+    15410
+   ],
+   "params": {}
+  },
+  {
+   "id": "a4237636c",
+   "type": "voice.Accent",
+   "pos": [
+    1060,
+    15520
+   ],
+   "params": {}
+  }
+ ],
+ "links": [
+  {
+   "from": [
+    "ta9130762",
+    "text"
+   ],
+   "to": [
+    "sa9130762",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "sa9130762",
+    "audio"
+   ],
+   "to": [
+    "ra9130762",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "ra9130762",
+    "text"
+   ],
+   "to": [
+    "wa9130762",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "ta9130762",
+    "text"
+   ],
+   "to": [
+    "wa9130762",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "sa9130762",
+    "audio"
+   ],
+   "to": [
+    "aa9130762",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "t7f813537",
+    "text"
+   ],
+   "to": [
+    "s7f813537",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "s7f813537",
+    "audio"
+   ],
+   "to": [
+    "r7f813537",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "r7f813537",
+    "text"
+   ],
+   "to": [
+    "w7f813537",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "t7f813537",
+    "text"
+   ],
+   "to": [
+    "w7f813537",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "s7f813537",
+    "audio"
+   ],
+   "to": [
+    "a7f813537",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "t69c4bf44",
+    "text"
+   ],
+   "to": [
+    "s69c4bf44",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "s69c4bf44",
+    "audio"
+   ],
+   "to": [
+    "r69c4bf44",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "r69c4bf44",
+    "text"
+   ],
+   "to": [
+    "w69c4bf44",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "t69c4bf44",
+    "text"
+   ],
+   "to": [
+    "w69c4bf44",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "s69c4bf44",
+    "audio"
+   ],
+   "to": [
+    "a69c4bf44",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "t85597ef9",
+    "text"
+   ],
+   "to": [
+    "s85597ef9",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "s85597ef9",
+    "audio"
+   ],
+   "to": [
+    "r85597ef9",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "r85597ef9",
+    "text"
+   ],
+   "to": [
+    "w85597ef9",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "t85597ef9",
+    "text"
+   ],
+   "to": [
+    "w85597ef9",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "s85597ef9",
+    "audio"
+   ],
+   "to": [
+    "a85597ef9",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "te25c92bf",
+    "text"
+   ],
+   "to": [
+    "se25c92bf",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "se25c92bf",
+    "audio"
+   ],
+   "to": [
+    "re25c92bf",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "re25c92bf",
+    "text"
+   ],
+   "to": [
+    "we25c92bf",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "te25c92bf",
+    "text"
+   ],
+   "to": [
+    "we25c92bf",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "se25c92bf",
+    "audio"
+   ],
+   "to": [
+    "ae25c92bf",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "t64c0fa0d",
+    "text"
+   ],
+   "to": [
+    "s64c0fa0d",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "s64c0fa0d",
+    "audio"
+   ],
+   "to": [
+    "r64c0fa0d",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "r64c0fa0d",
+    "text"
+   ],
+   "to": [
+    "w64c0fa0d",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "t64c0fa0d",
+    "text"
+   ],
+   "to": [
+    "w64c0fa0d",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "s64c0fa0d",
+    "audio"
+   ],
+   "to": [
+    "a64c0fa0d",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "t529c8ad4",
+    "text"
+   ],
+   "to": [
+    "s529c8ad4",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "s529c8ad4",
+    "audio"
+   ],
+   "to": [
+    "r529c8ad4",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "r529c8ad4",
+    "text"
+   ],
+   "to": [
+    "w529c8ad4",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "t529c8ad4",
+    "text"
+   ],
+   "to": [
+    "w529c8ad4",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "s529c8ad4",
+    "audio"
+   ],
+   "to": [
+    "a529c8ad4",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "t814f6721",
+    "text"
+   ],
+   "to": [
+    "s814f6721",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "s814f6721",
+    "audio"
+   ],
+   "to": [
+    "r814f6721",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "r814f6721",
+    "text"
+   ],
+   "to": [
+    "w814f6721",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "t814f6721",
+    "text"
+   ],
+   "to": [
+    "w814f6721",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "s814f6721",
+    "audio"
+   ],
+   "to": [
+    "a814f6721",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "t8433c077",
+    "text"
+   ],
+   "to": [
+    "s8433c077",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "s8433c077",
+    "audio"
+   ],
+   "to": [
+    "r8433c077",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "r8433c077",
+    "text"
+   ],
+   "to": [
+    "w8433c077",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "t8433c077",
+    "text"
+   ],
+   "to": [
+    "w8433c077",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "s8433c077",
+    "audio"
+   ],
+   "to": [
+    "a8433c077",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "tacca43ec",
+    "text"
+   ],
+   "to": [
+    "sacca43ec",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "sacca43ec",
+    "audio"
+   ],
+   "to": [
+    "racca43ec",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "racca43ec",
+    "text"
+   ],
+   "to": [
+    "wacca43ec",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "tacca43ec",
+    "text"
+   ],
+   "to": [
+    "wacca43ec",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "sacca43ec",
+    "audio"
+   ],
+   "to": [
+    "aacca43ec",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "t83450d03",
+    "text"
+   ],
+   "to": [
+    "s83450d03",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "s83450d03",
+    "audio"
+   ],
+   "to": [
+    "r83450d03",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "r83450d03",
+    "text"
+   ],
+   "to": [
+    "w83450d03",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "t83450d03",
+    "text"
+   ],
+   "to": [
+    "w83450d03",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "s83450d03",
+    "audio"
+   ],
+   "to": [
+    "a83450d03",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "td018ef21",
+    "text"
+   ],
+   "to": [
+    "sd018ef21",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "sd018ef21",
+    "audio"
+   ],
+   "to": [
+    "rd018ef21",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "rd018ef21",
+    "text"
+   ],
+   "to": [
+    "wd018ef21",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "td018ef21",
+    "text"
+   ],
+   "to": [
+    "wd018ef21",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "sd018ef21",
+    "audio"
+   ],
+   "to": [
+    "ad018ef21",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "t0d5dacd5",
+    "text"
+   ],
+   "to": [
+    "s0d5dacd5",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "s0d5dacd5",
+    "audio"
+   ],
+   "to": [
+    "r0d5dacd5",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "r0d5dacd5",
+    "text"
+   ],
+   "to": [
+    "w0d5dacd5",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "t0d5dacd5",
+    "text"
+   ],
+   "to": [
+    "w0d5dacd5",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "s0d5dacd5",
+    "audio"
+   ],
+   "to": [
+    "a0d5dacd5",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "t2c98efbc",
+    "text"
+   ],
+   "to": [
+    "s2c98efbc",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "s2c98efbc",
+    "audio"
+   ],
+   "to": [
+    "r2c98efbc",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "r2c98efbc",
+    "text"
+   ],
+   "to": [
+    "w2c98efbc",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "t2c98efbc",
+    "text"
+   ],
+   "to": [
+    "w2c98efbc",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "s2c98efbc",
+    "audio"
+   ],
+   "to": [
+    "a2c98efbc",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "t1dfff593",
+    "text"
+   ],
+   "to": [
+    "s1dfff593",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "s1dfff593",
+    "audio"
+   ],
+   "to": [
+    "r1dfff593",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "r1dfff593",
+    "text"
+   ],
+   "to": [
+    "w1dfff593",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "t1dfff593",
+    "text"
+   ],
+   "to": [
+    "w1dfff593",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "s1dfff593",
+    "audio"
+   ],
+   "to": [
+    "a1dfff593",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "t593d4a06",
+    "text"
+   ],
+   "to": [
+    "s593d4a06",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "s593d4a06",
+    "audio"
+   ],
+   "to": [
+    "r593d4a06",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "r593d4a06",
+    "text"
+   ],
+   "to": [
+    "w593d4a06",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "t593d4a06",
+    "text"
+   ],
+   "to": [
+    "w593d4a06",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "s593d4a06",
+    "audio"
+   ],
+   "to": [
+    "a593d4a06",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "t7109b113",
+    "text"
+   ],
+   "to": [
+    "s7109b113",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "s7109b113",
+    "audio"
+   ],
+   "to": [
+    "r7109b113",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "r7109b113",
+    "text"
+   ],
+   "to": [
+    "w7109b113",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "t7109b113",
+    "text"
+   ],
+   "to": [
+    "w7109b113",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "s7109b113",
+    "audio"
+   ],
+   "to": [
+    "a7109b113",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "t31082982",
+    "text"
+   ],
+   "to": [
+    "s31082982",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "s31082982",
+    "audio"
+   ],
+   "to": [
+    "r31082982",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "r31082982",
+    "text"
+   ],
+   "to": [
+    "w31082982",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "t31082982",
+    "text"
+   ],
+   "to": [
+    "w31082982",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "s31082982",
+    "audio"
+   ],
+   "to": [
+    "a31082982",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "t3fde34d0",
+    "text"
+   ],
+   "to": [
+    "s3fde34d0",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "s3fde34d0",
+    "audio"
+   ],
+   "to": [
+    "r3fde34d0",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "r3fde34d0",
+    "text"
+   ],
+   "to": [
+    "w3fde34d0",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "t3fde34d0",
+    "text"
+   ],
+   "to": [
+    "w3fde34d0",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "s3fde34d0",
+    "audio"
+   ],
+   "to": [
+    "a3fde34d0",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "tad08420d",
+    "text"
+   ],
+   "to": [
+    "sad08420d",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "sad08420d",
+    "audio"
+   ],
+   "to": [
+    "rad08420d",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "rad08420d",
+    "text"
+   ],
+   "to": [
+    "wad08420d",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "tad08420d",
+    "text"
+   ],
+   "to": [
+    "wad08420d",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "sad08420d",
+    "audio"
+   ],
+   "to": [
+    "aad08420d",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "t415c0edb",
+    "text"
+   ],
+   "to": [
+    "s415c0edb",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "s415c0edb",
+    "audio"
+   ],
+   "to": [
+    "r415c0edb",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "r415c0edb",
+    "text"
+   ],
+   "to": [
+    "w415c0edb",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "t415c0edb",
+    "text"
+   ],
+   "to": [
+    "w415c0edb",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "s415c0edb",
+    "audio"
+   ],
+   "to": [
+    "a415c0edb",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "t891f3df2",
+    "text"
+   ],
+   "to": [
+    "s891f3df2",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "s891f3df2",
+    "audio"
+   ],
+   "to": [
+    "r891f3df2",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "r891f3df2",
+    "text"
+   ],
+   "to": [
+    "w891f3df2",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "t891f3df2",
+    "text"
+   ],
+   "to": [
+    "w891f3df2",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "s891f3df2",
+    "audio"
+   ],
+   "to": [
+    "a891f3df2",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "taaee8436",
+    "text"
+   ],
+   "to": [
+    "saaee8436",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "saaee8436",
+    "audio"
+   ],
+   "to": [
+    "raaee8436",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "raaee8436",
+    "text"
+   ],
+   "to": [
+    "waaee8436",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "taaee8436",
+    "text"
+   ],
+   "to": [
+    "waaee8436",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "saaee8436",
+    "audio"
+   ],
+   "to": [
+    "aaaee8436",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "tf89d55e7",
+    "text"
+   ],
+   "to": [
+    "sf89d55e7",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "sf89d55e7",
+    "audio"
+   ],
+   "to": [
+    "rf89d55e7",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "rf89d55e7",
+    "text"
+   ],
+   "to": [
+    "wf89d55e7",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "tf89d55e7",
+    "text"
+   ],
+   "to": [
+    "wf89d55e7",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "sf89d55e7",
+    "audio"
+   ],
+   "to": [
+    "af89d55e7",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "t6d01dff5",
+    "text"
+   ],
+   "to": [
+    "s6d01dff5",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "s6d01dff5",
+    "audio"
+   ],
+   "to": [
+    "r6d01dff5",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "r6d01dff5",
+    "text"
+   ],
+   "to": [
+    "w6d01dff5",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "t6d01dff5",
+    "text"
+   ],
+   "to": [
+    "w6d01dff5",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "s6d01dff5",
+    "audio"
+   ],
+   "to": [
+    "a6d01dff5",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "t4c92f16d",
+    "text"
+   ],
+   "to": [
+    "s4c92f16d",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "s4c92f16d",
+    "audio"
+   ],
+   "to": [
+    "r4c92f16d",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "r4c92f16d",
+    "text"
+   ],
+   "to": [
+    "w4c92f16d",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "t4c92f16d",
+    "text"
+   ],
+   "to": [
+    "w4c92f16d",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "s4c92f16d",
+    "audio"
+   ],
+   "to": [
+    "a4c92f16d",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "t5fecb5ec",
+    "text"
+   ],
+   "to": [
+    "s5fecb5ec",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "s5fecb5ec",
+    "audio"
+   ],
+   "to": [
+    "r5fecb5ec",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "r5fecb5ec",
+    "text"
+   ],
+   "to": [
+    "w5fecb5ec",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "t5fecb5ec",
+    "text"
+   ],
+   "to": [
+    "w5fecb5ec",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "s5fecb5ec",
+    "audio"
+   ],
+   "to": [
+    "a5fecb5ec",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "tc2fad2d1",
+    "text"
+   ],
+   "to": [
+    "sc2fad2d1",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "sc2fad2d1",
+    "audio"
+   ],
+   "to": [
+    "rc2fad2d1",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "rc2fad2d1",
+    "text"
+   ],
+   "to": [
+    "wc2fad2d1",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "tc2fad2d1",
+    "text"
+   ],
+   "to": [
+    "wc2fad2d1",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "sc2fad2d1",
+    "audio"
+   ],
+   "to": [
+    "ac2fad2d1",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "t715b4bb6",
+    "text"
+   ],
+   "to": [
+    "s715b4bb6",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "s715b4bb6",
+    "audio"
+   ],
+   "to": [
+    "r715b4bb6",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "r715b4bb6",
+    "text"
+   ],
+   "to": [
+    "w715b4bb6",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "t715b4bb6",
+    "text"
+   ],
+   "to": [
+    "w715b4bb6",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "s715b4bb6",
+    "audio"
+   ],
+   "to": [
+    "a715b4bb6",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "tc6102dae",
+    "text"
+   ],
+   "to": [
+    "sc6102dae",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "sc6102dae",
+    "audio"
+   ],
+   "to": [
+    "rc6102dae",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "rc6102dae",
+    "text"
+   ],
+   "to": [
+    "wc6102dae",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "tc6102dae",
+    "text"
+   ],
+   "to": [
+    "wc6102dae",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "sc6102dae",
+    "audio"
+   ],
+   "to": [
+    "ac6102dae",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "tfce0e250",
+    "text"
+   ],
+   "to": [
+    "sfce0e250",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "sfce0e250",
+    "audio"
+   ],
+   "to": [
+    "rfce0e250",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "rfce0e250",
+    "text"
+   ],
+   "to": [
+    "wfce0e250",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "tfce0e250",
+    "text"
+   ],
+   "to": [
+    "wfce0e250",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "sfce0e250",
+    "audio"
+   ],
+   "to": [
+    "afce0e250",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "tdc4b56ff",
+    "text"
+   ],
+   "to": [
+    "sdc4b56ff",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "sdc4b56ff",
+    "audio"
+   ],
+   "to": [
+    "rdc4b56ff",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "rdc4b56ff",
+    "text"
+   ],
+   "to": [
+    "wdc4b56ff",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "tdc4b56ff",
+    "text"
+   ],
+   "to": [
+    "wdc4b56ff",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "sdc4b56ff",
+    "audio"
+   ],
+   "to": [
+    "adc4b56ff",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "tb15f97e1",
+    "text"
+   ],
+   "to": [
+    "sb15f97e1",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "sb15f97e1",
+    "audio"
+   ],
+   "to": [
+    "rb15f97e1",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "rb15f97e1",
+    "text"
+   ],
+   "to": [
+    "wb15f97e1",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "tb15f97e1",
+    "text"
+   ],
+   "to": [
+    "wb15f97e1",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "sb15f97e1",
+    "audio"
+   ],
+   "to": [
+    "ab15f97e1",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "t228922dd",
+    "text"
+   ],
+   "to": [
+    "s228922dd",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "s228922dd",
+    "audio"
+   ],
+   "to": [
+    "r228922dd",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "r228922dd",
+    "text"
+   ],
+   "to": [
+    "w228922dd",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "t228922dd",
+    "text"
+   ],
+   "to": [
+    "w228922dd",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "s228922dd",
+    "audio"
+   ],
+   "to": [
+    "a228922dd",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "t489febf8",
+    "text"
+   ],
+   "to": [
+    "s489febf8",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "s489febf8",
+    "audio"
+   ],
+   "to": [
+    "r489febf8",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "r489febf8",
+    "text"
+   ],
+   "to": [
+    "w489febf8",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "t489febf8",
+    "text"
+   ],
+   "to": [
+    "w489febf8",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "s489febf8",
+    "audio"
+   ],
+   "to": [
+    "a489febf8",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "tcf6879c5",
+    "text"
+   ],
+   "to": [
+    "scf6879c5",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "scf6879c5",
+    "audio"
+   ],
+   "to": [
+    "rcf6879c5",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "rcf6879c5",
+    "text"
+   ],
+   "to": [
+    "wcf6879c5",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "tcf6879c5",
+    "text"
+   ],
+   "to": [
+    "wcf6879c5",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "scf6879c5",
+    "audio"
+   ],
+   "to": [
+    "acf6879c5",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "t37cc356c",
+    "text"
+   ],
+   "to": [
+    "s37cc356c",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "s37cc356c",
+    "audio"
+   ],
+   "to": [
+    "r37cc356c",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "r37cc356c",
+    "text"
+   ],
+   "to": [
+    "w37cc356c",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "t37cc356c",
+    "text"
+   ],
+   "to": [
+    "w37cc356c",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "s37cc356c",
+    "audio"
+   ],
+   "to": [
+    "a37cc356c",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "t426481d4",
+    "text"
+   ],
+   "to": [
+    "s426481d4",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "s426481d4",
+    "audio"
+   ],
+   "to": [
+    "r426481d4",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "r426481d4",
+    "text"
+   ],
+   "to": [
+    "w426481d4",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "t426481d4",
+    "text"
+   ],
+   "to": [
+    "w426481d4",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "s426481d4",
+    "audio"
+   ],
+   "to": [
+    "a426481d4",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "t3ec76b3d",
+    "text"
+   ],
+   "to": [
+    "s3ec76b3d",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "s3ec76b3d",
+    "audio"
+   ],
+   "to": [
+    "r3ec76b3d",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "r3ec76b3d",
+    "text"
+   ],
+   "to": [
+    "w3ec76b3d",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "t3ec76b3d",
+    "text"
+   ],
+   "to": [
+    "w3ec76b3d",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "s3ec76b3d",
+    "audio"
+   ],
+   "to": [
+    "a3ec76b3d",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "tf8f78e55",
+    "text"
+   ],
+   "to": [
+    "sf8f78e55",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "sf8f78e55",
+    "audio"
+   ],
+   "to": [
+    "rf8f78e55",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "rf8f78e55",
+    "text"
+   ],
+   "to": [
+    "wf8f78e55",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "tf8f78e55",
+    "text"
+   ],
+   "to": [
+    "wf8f78e55",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "sf8f78e55",
+    "audio"
+   ],
+   "to": [
+    "af8f78e55",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "t6a4f2fff",
+    "text"
+   ],
+   "to": [
+    "s6a4f2fff",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "s6a4f2fff",
+    "audio"
+   ],
+   "to": [
+    "r6a4f2fff",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "r6a4f2fff",
+    "text"
+   ],
+   "to": [
+    "w6a4f2fff",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "t6a4f2fff",
+    "text"
+   ],
+   "to": [
+    "w6a4f2fff",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "s6a4f2fff",
+    "audio"
+   ],
+   "to": [
+    "a6a4f2fff",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "t0c77fece",
+    "text"
+   ],
+   "to": [
+    "s0c77fece",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "s0c77fece",
+    "audio"
+   ],
+   "to": [
+    "r0c77fece",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "r0c77fece",
+    "text"
+   ],
+   "to": [
+    "w0c77fece",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "t0c77fece",
+    "text"
+   ],
+   "to": [
+    "w0c77fece",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "s0c77fece",
+    "audio"
+   ],
+   "to": [
+    "a0c77fece",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "ta14df777",
+    "text"
+   ],
+   "to": [
+    "sa14df777",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "sa14df777",
+    "audio"
+   ],
+   "to": [
+    "ra14df777",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "ra14df777",
+    "text"
+   ],
+   "to": [
+    "wa14df777",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "ta14df777",
+    "text"
+   ],
+   "to": [
+    "wa14df777",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "sa14df777",
+    "audio"
+   ],
+   "to": [
+    "aa14df777",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "t5f5a1ad0",
+    "text"
+   ],
+   "to": [
+    "s5f5a1ad0",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "s5f5a1ad0",
+    "audio"
+   ],
+   "to": [
+    "r5f5a1ad0",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "r5f5a1ad0",
+    "text"
+   ],
+   "to": [
+    "w5f5a1ad0",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "t5f5a1ad0",
+    "text"
+   ],
+   "to": [
+    "w5f5a1ad0",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "s5f5a1ad0",
+    "audio"
+   ],
+   "to": [
+    "a5f5a1ad0",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "ta3e1f0cf",
+    "text"
+   ],
+   "to": [
+    "sa3e1f0cf",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "sa3e1f0cf",
+    "audio"
+   ],
+   "to": [
+    "ra3e1f0cf",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "ra3e1f0cf",
+    "text"
+   ],
+   "to": [
+    "wa3e1f0cf",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "ta3e1f0cf",
+    "text"
+   ],
+   "to": [
+    "wa3e1f0cf",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "sa3e1f0cf",
+    "audio"
+   ],
+   "to": [
+    "aa3e1f0cf",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "t5c922dab",
+    "text"
+   ],
+   "to": [
+    "s5c922dab",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "s5c922dab",
+    "audio"
+   ],
+   "to": [
+    "r5c922dab",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "r5c922dab",
+    "text"
+   ],
+   "to": [
+    "w5c922dab",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "t5c922dab",
+    "text"
+   ],
+   "to": [
+    "w5c922dab",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "s5c922dab",
+    "audio"
+   ],
+   "to": [
+    "a5c922dab",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "t24a52f8a",
+    "text"
+   ],
+   "to": [
+    "s24a52f8a",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "s24a52f8a",
+    "audio"
+   ],
+   "to": [
+    "r24a52f8a",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "r24a52f8a",
+    "text"
+   ],
+   "to": [
+    "w24a52f8a",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "t24a52f8a",
+    "text"
+   ],
+   "to": [
+    "w24a52f8a",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "s24a52f8a",
+    "audio"
+   ],
+   "to": [
+    "a24a52f8a",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "t7c64d68f",
+    "text"
+   ],
+   "to": [
+    "s7c64d68f",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "s7c64d68f",
+    "audio"
+   ],
+   "to": [
+    "r7c64d68f",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "r7c64d68f",
+    "text"
+   ],
+   "to": [
+    "w7c64d68f",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "t7c64d68f",
+    "text"
+   ],
+   "to": [
+    "w7c64d68f",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "s7c64d68f",
+    "audio"
+   ],
+   "to": [
+    "a7c64d68f",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "tefe2261c",
+    "text"
+   ],
+   "to": [
+    "sefe2261c",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "sefe2261c",
+    "audio"
+   ],
+   "to": [
+    "refe2261c",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "refe2261c",
+    "text"
+   ],
+   "to": [
+    "wefe2261c",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "tefe2261c",
+    "text"
+   ],
+   "to": [
+    "wefe2261c",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "sefe2261c",
+    "audio"
+   ],
+   "to": [
+    "aefe2261c",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "t5f90d9bf",
+    "text"
+   ],
+   "to": [
+    "s5f90d9bf",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "s5f90d9bf",
+    "audio"
+   ],
+   "to": [
+    "r5f90d9bf",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "r5f90d9bf",
+    "text"
+   ],
+   "to": [
+    "w5f90d9bf",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "t5f90d9bf",
+    "text"
+   ],
+   "to": [
+    "w5f90d9bf",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "s5f90d9bf",
+    "audio"
+   ],
+   "to": [
+    "a5f90d9bf",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "tcddf9c51",
+    "text"
+   ],
+   "to": [
+    "scddf9c51",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "scddf9c51",
+    "audio"
+   ],
+   "to": [
+    "rcddf9c51",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "rcddf9c51",
+    "text"
+   ],
+   "to": [
+    "wcddf9c51",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "tcddf9c51",
+    "text"
+   ],
+   "to": [
+    "wcddf9c51",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "scddf9c51",
+    "audio"
+   ],
+   "to": [
+    "acddf9c51",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "t8df401d3",
+    "text"
+   ],
+   "to": [
+    "s8df401d3",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "s8df401d3",
+    "audio"
+   ],
+   "to": [
+    "r8df401d3",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "r8df401d3",
+    "text"
+   ],
+   "to": [
+    "w8df401d3",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "t8df401d3",
+    "text"
+   ],
+   "to": [
+    "w8df401d3",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "s8df401d3",
+    "audio"
+   ],
+   "to": [
+    "a8df401d3",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "t650d7935",
+    "text"
+   ],
+   "to": [
+    "s650d7935",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "s650d7935",
+    "audio"
+   ],
+   "to": [
+    "r650d7935",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "r650d7935",
+    "text"
+   ],
+   "to": [
+    "w650d7935",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "t650d7935",
+    "text"
+   ],
+   "to": [
+    "w650d7935",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "s650d7935",
+    "audio"
+   ],
+   "to": [
+    "a650d7935",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "t4bec6b54",
+    "text"
+   ],
+   "to": [
+    "s4bec6b54",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "s4bec6b54",
+    "audio"
+   ],
+   "to": [
+    "r4bec6b54",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "r4bec6b54",
+    "text"
+   ],
+   "to": [
+    "w4bec6b54",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "t4bec6b54",
+    "text"
+   ],
+   "to": [
+    "w4bec6b54",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "s4bec6b54",
+    "audio"
+   ],
+   "to": [
+    "a4bec6b54",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "t74c72182",
+    "text"
+   ],
+   "to": [
+    "s74c72182",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "s74c72182",
+    "audio"
+   ],
+   "to": [
+    "r74c72182",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "r74c72182",
+    "text"
+   ],
+   "to": [
+    "w74c72182",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "t74c72182",
+    "text"
+   ],
+   "to": [
+    "w74c72182",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "s74c72182",
+    "audio"
+   ],
+   "to": [
+    "a74c72182",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "tc0b75667",
+    "text"
+   ],
+   "to": [
+    "sc0b75667",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "sc0b75667",
+    "audio"
+   ],
+   "to": [
+    "rc0b75667",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "rc0b75667",
+    "text"
+   ],
+   "to": [
+    "wc0b75667",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "tc0b75667",
+    "text"
+   ],
+   "to": [
+    "wc0b75667",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "sc0b75667",
+    "audio"
+   ],
+   "to": [
+    "ac0b75667",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "td4dac34d",
+    "text"
+   ],
+   "to": [
+    "sd4dac34d",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "sd4dac34d",
+    "audio"
+   ],
+   "to": [
+    "rd4dac34d",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "rd4dac34d",
+    "text"
+   ],
+   "to": [
+    "wd4dac34d",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "td4dac34d",
+    "text"
+   ],
+   "to": [
+    "wd4dac34d",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "sd4dac34d",
+    "audio"
+   ],
+   "to": [
+    "ad4dac34d",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "te7179033",
+    "text"
+   ],
+   "to": [
+    "se7179033",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "se7179033",
+    "audio"
+   ],
+   "to": [
+    "re7179033",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "re7179033",
+    "text"
+   ],
+   "to": [
+    "we7179033",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "te7179033",
+    "text"
+   ],
+   "to": [
+    "we7179033",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "se7179033",
+    "audio"
+   ],
+   "to": [
+    "ae7179033",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "ta87f1a00",
+    "text"
+   ],
+   "to": [
+    "sa87f1a00",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "sa87f1a00",
+    "audio"
+   ],
+   "to": [
+    "ra87f1a00",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "ra87f1a00",
+    "text"
+   ],
+   "to": [
+    "wa87f1a00",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "ta87f1a00",
+    "text"
+   ],
+   "to": [
+    "wa87f1a00",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "sa87f1a00",
+    "audio"
+   ],
+   "to": [
+    "aa87f1a00",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "td18f7669",
+    "text"
+   ],
+   "to": [
+    "sd18f7669",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "sd18f7669",
+    "audio"
+   ],
+   "to": [
+    "rd18f7669",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "rd18f7669",
+    "text"
+   ],
+   "to": [
+    "wd18f7669",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "td18f7669",
+    "text"
+   ],
+   "to": [
+    "wd18f7669",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "sd18f7669",
+    "audio"
+   ],
+   "to": [
+    "ad18f7669",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "t6ae5dcaf",
+    "text"
+   ],
+   "to": [
+    "s6ae5dcaf",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "s6ae5dcaf",
+    "audio"
+   ],
+   "to": [
+    "r6ae5dcaf",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "r6ae5dcaf",
+    "text"
+   ],
+   "to": [
+    "w6ae5dcaf",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "t6ae5dcaf",
+    "text"
+   ],
+   "to": [
+    "w6ae5dcaf",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "s6ae5dcaf",
+    "audio"
+   ],
+   "to": [
+    "a6ae5dcaf",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "t44190e8c",
+    "text"
+   ],
+   "to": [
+    "s44190e8c",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "s44190e8c",
+    "audio"
+   ],
+   "to": [
+    "r44190e8c",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "r44190e8c",
+    "text"
+   ],
+   "to": [
+    "w44190e8c",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "t44190e8c",
+    "text"
+   ],
+   "to": [
+    "w44190e8c",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "s44190e8c",
+    "audio"
+   ],
+   "to": [
+    "a44190e8c",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "t0f724c90",
+    "text"
+   ],
+   "to": [
+    "s0f724c90",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "s0f724c90",
+    "audio"
+   ],
+   "to": [
+    "r0f724c90",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "r0f724c90",
+    "text"
+   ],
+   "to": [
+    "w0f724c90",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "t0f724c90",
+    "text"
+   ],
+   "to": [
+    "w0f724c90",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "s0f724c90",
+    "audio"
+   ],
+   "to": [
+    "a0f724c90",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "t02f2db76",
+    "text"
+   ],
+   "to": [
+    "s02f2db76",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "s02f2db76",
+    "audio"
+   ],
+   "to": [
+    "r02f2db76",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "r02f2db76",
+    "text"
+   ],
+   "to": [
+    "w02f2db76",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "t02f2db76",
+    "text"
+   ],
+   "to": [
+    "w02f2db76",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "s02f2db76",
+    "audio"
+   ],
+   "to": [
+    "a02f2db76",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "te09bc5c9",
+    "text"
+   ],
+   "to": [
+    "se09bc5c9",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "se09bc5c9",
+    "audio"
+   ],
+   "to": [
+    "re09bc5c9",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "re09bc5c9",
+    "text"
+   ],
+   "to": [
+    "we09bc5c9",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "te09bc5c9",
+    "text"
+   ],
+   "to": [
+    "we09bc5c9",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "se09bc5c9",
+    "audio"
+   ],
+   "to": [
+    "ae09bc5c9",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "t956ee80e",
+    "text"
+   ],
+   "to": [
+    "s956ee80e",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "s956ee80e",
+    "audio"
+   ],
+   "to": [
+    "r956ee80e",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "r956ee80e",
+    "text"
+   ],
+   "to": [
+    "w956ee80e",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "t956ee80e",
+    "text"
+   ],
+   "to": [
+    "w956ee80e",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "s956ee80e",
+    "audio"
+   ],
+   "to": [
+    "a956ee80e",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "t25e4315d",
+    "text"
+   ],
+   "to": [
+    "s25e4315d",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "s25e4315d",
+    "audio"
+   ],
+   "to": [
+    "r25e4315d",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "r25e4315d",
+    "text"
+   ],
+   "to": [
+    "w25e4315d",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "t25e4315d",
+    "text"
+   ],
+   "to": [
+    "w25e4315d",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "s25e4315d",
+    "audio"
+   ],
+   "to": [
+    "a25e4315d",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "t4237636c",
+    "text"
+   ],
+   "to": [
+    "s4237636c",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "s4237636c",
+    "audio"
+   ],
+   "to": [
+    "r4237636c",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "r4237636c",
+    "text"
+   ],
+   "to": [
+    "w4237636c",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "t4237636c",
+    "text"
+   ],
+   "to": [
+    "w4237636c",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "s4237636c",
+    "audio"
+   ],
+   "to": [
+    "a4237636c",
+    "audio"
+   ]
+  }
+ ],
+ "sweep": {}
+}

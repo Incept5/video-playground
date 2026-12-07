@@ -8,8 +8,29 @@ from playground.node import Input, Node, Param
 import _adapters as AD
 
 
+ONES = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split()
+TENS = "_ _ twenty thirty forty fifty sixty seventy eighty ninety".split()
+
+
+def spell(n):
+    """A whole number below 100 as words, so that "1" and "one" are the same word for the check. Others stay digits."""
+    n = int(n)
+    if n < 20: return ONES[n]
+    if n < 100: return TENS[n // 10] + ("" if n % 10 == 0 else " " + ONES[n % 10])
+    return str(n)
+
+
+# Whisper writes American spelling; the academy writes British spelling. The same word is not an error.
+US_UK = {"color": "colour", "colors": "colours", "colored": "coloured", "gray": "grey", "center": "centre", "centers": "centres",
+         "behavior": "behaviour", "favorite": "favourite", "organize": "organise", "recognize": "recognise", "analyze": "analyse",
+         "program": "programme", "license": "licence", "catalog": "catalogue", "normalize": "normalise", "optimize": "optimise"}
+
+
 def words(t):
-    return re.sub(r"[^a-z0-9' ]", " ", t.lower().replace("-", " ")).split()
+    t = t.lower().replace("-", " ")
+    t = re.sub(r"(?<=[a-z])\.(?=[a-z])", " dot ", t)    # "models.json" as it is said: "models dot json"
+    t = re.sub(r"\d+", lambda m: " " + spell(m.group()) + " ", t)
+    return [US_UK.get(w, w) for w in re.sub(r"[^a-z' ]", " ", t).split()]
 
 
 def wer(ref, hyp):
@@ -77,6 +98,7 @@ class WordError(Node):
     inputs = {"script": Input("TEXT"), "heard": Input("TEXT")}
     outputs = {"info": "JSON", "wer": "NUMBER"}
     stage = "check"
+    version = 2   # 2: numbers, American spelling and "x.y" file names do not count as errors (words(), outside the class)
     output_docs = {"info": "the words that are different", "wer": "the word error rate: 0 is perfect, 0.1 is 1 word in 10 wrong"}
 
     def run(self, ctx, script, heard):

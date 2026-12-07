@@ -4,6 +4,22 @@ Newest first. Each entry says what changed, why, and where it is visible. The de
 
 ## 2026-12-07
 
+- **ui**, **engine**, **nodes**, **graphs** The animated guide has a voice: the voice of the academy pipeline (D7). Why:
+  Sasha asked for the whole animation to be narrated with the usual voice. New: `python3 -m playground narrate`
+  (`playground/narrate.py`) writes and runs `graphs/learn-narration.json` (Text, Speak with Qwen3-TTS 1.7B, Transcribe,
+  Word error, Accent for each caption), makes a failed take again up to 3 times, and writes `data/narration/` (not in
+  Git); the server gives the clips at `/narration/`; the guide starts with a button (a browser plays sound only after
+  a click), plays each clip, waits for its end, and follows Pause, Speed and the chapter; the button "Voice: on" and
+  the key V turn it off. Tested: 68 captions, 7.3 minutes of voice; each take has a word error of 0.06 or less
+  (64 have 0) and a British accent; 4 needed a second take. In headless Chrome, chapter 3 plays its 11 clips in order
+  in 72 seconds, and Pause stops and continues the voice. 20 tests pass.
+- **engine** Fix: "Run again, no cache" did not run the nodes after it. The new take had the same key as the old one,
+  so Transcribe, Word error and Accent came from the cache and showed the results of the old take. Now each node fed
+  by a fresh node runs again too. Found when the retries of the narration gave the same word error each time. Tested:
+  a new case in `test_fresh`.
+- **nodes** The word check (Word error, version 2) does not count as errors a number in digits or in words ("1",
+  "one"), American spelling ("color", "gray"), or a file name said with "dot" ("models dot JSON"). Why: Whisper writes
+  these forms, and 3 good takes of the narration failed for them.
 - **ui**, **nodes**, **docs** An animated guide and explanations in the page (D6). Why: Sasha did not understand how to
   use the playground, or what the nodes are, and asked for an animated onboarding, colours with their meanings, inputs
   and outputs explained, and suggestions of the next node. New: `/learn` (`ui/learn.html`), an animation in 9 chapters;

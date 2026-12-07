@@ -39,6 +39,8 @@ The academy nodes run that kit in a copy of it (D3). Do not change the Academy r
 - A change to the page: open it (`python3 -m playground serve`) and try the change. Look at the light and the dark
   colours.
 - A change to the words, the nodes or the UI: change `README.md` in the same commit.
+- A change to a caption of the guide (`say("...")` in `ui/learn.js`): run `python3 -m playground narrate`, so that
+  the caption has its voice.
 
 ## Things you must not do without asking the user
 

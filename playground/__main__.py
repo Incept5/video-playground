@@ -7,10 +7,11 @@
                                                      [--sweep <node>.<param>=<v1>,<v2>]
   python3 -m playground runs                         the last runs
   python3 -m playground compare <run id> <run id>    what is different between 2 runs, node by node
+  python3 -m playground narrate [--model <id>]       the voice of the animated guide, made by a graph (D7)
 """
 import argparse, json, os, sys, time
 
-from . import engine as E, node as N, server as S
+from . import engine as E, narrate as NR, node as N, server as S
 
 
 def parse_value(v):
@@ -28,6 +29,8 @@ def main(argv=None):
     r.add_argument("--set", action="append", default=[]); r.add_argument("--sweep", action="append", default=[])
     sub.add_parser("runs")
     cp = sub.add_parser("compare"); cp.add_argument("a"); cp.add_argument("b")
+    nr = sub.add_parser("narrate"); nr.add_argument("--model", default="qwen3-tts-1.7b"); nr.add_argument("--tries", type=int, default=3)
+    nr.add_argument("--only", type=int, default=0)
     a = ap.parse_args(argv)
 
     if a.cmd == "serve": return S.serve(a.port)
@@ -59,6 +62,7 @@ def main(argv=None):
             for nid, st in run.rec["nodes"].items():
                 print(f"  {nid:10} {st['type']:28} {st['status']:9} {st['seconds'] or 0:>7} s  {json.dumps(st['outputs'], default=str)[:150] if st['outputs'] else (st['error'] or '')[:300]}")
         return 0 if all(r.rec["status"] == "ok" for r in runs) else 1
+    if a.cmd == "narrate": return NR.main(a.model, a.tries, a.only)
     if a.cmd == "runs":
         for r in E.list_runs(30): print(f"{r['id']}  {r['status']:11} {r['seconds'] or '':>7}  {r['name']}  {r['overrides'] or ''}")
         return 0

@@ -109,3 +109,23 @@ colour of a pack is the colour of the type that it uses most, so 1 set of colour
 **What lost.** The stage and the texts are in the source of the class, so this change gave each node a new key (D4):
 the first run after it runs each node again, 1 time. A separate file of texts would not change the keys, but it
 would go out of date when a node changes.
+
+## D7 · 2026-12-07 · The guide is narrated by the academy voice, made by a graph of the playground
+
+**Context.** Sasha asked for a voice for the whole animated guide (D6), with the voice that the pipeline usually uses:
+Qwen3-TTS 1.7B, which copies `voice/samples/drama3-voice1.wav`, with no words of the clip, checked for its words and its
+accent, up to 3 takes (`voice/gen_beats.py` of the academy).
+
+**Decision.** `python3 -m playground narrate` reads the captions of `ui/learn.js`, writes the graph
+`graphs/learn-narration.json` (Text, Speak, Transcribe, Word error, Accent for each caption), and runs it with the
+engine. A take that fails a check is made again with no cache. The best take of each caption goes to
+`data/narration/<key>.m4a`; the key is a hash of the caption, so the page finds the clip of each caption. The guide
+plays each clip and waits for its end; with no clip, it waits a time for reading. The word check now treats "1" and
+"one" as the same word.
+
+**Consequences.** The voice of the guide is made the same way as the voice of a video, and a test of a different voice
+for the guide is 1 setting (`--model`). A caption that did not change keeps its take, from the cache. The clips are
+not in Git (as media of the academy, D7 of the academy): a new clone runs `narrate` once, about 17 minutes, or uses
+the guide with no sound.
+
+**What lost.** Clips in Git would give the voice to each clone at once, for about 4 MB.

@@ -43,7 +43,27 @@ async function wait(ms) {
   }
 }
 const readMs = text => 1400 + text.split(/\s+/).length * 330;
-function say(text, extra = 0) { cap.textContent = text; return wait(readMs(text) + extra); }
+
+// The voice: 1 clip for each caption, made by `python3 -m playground narrate` with the voice of the academy pipeline.
+// The key of a clip is FNV-1a over the code points of the caption; playground/narrate.py computes the same key.
+const VO = { clips: {}, on: localStorage.getItem("learnVoice") !== "off", audio: new Audio() };
+VO.audio.preservesPitch = true;
+function clipKey(text) { let h = 0x811c9dc5; for (const ch of text) h = Math.imul(h ^ ch.codePointAt(0), 0x01000193) >>> 0; return h.toString(16).padStart(8, "0"); }
+async function voice(text) {   // play the clip of a caption; true when it was played to its end
+  const c = VO.on && VO.clips[clipKey(text)]; if (!c) return false;
+  const a = VO.audio, my = P.token;
+  a.src = "/narration/" + c.file; a.playbackRate = Math.min(4, P.speed);
+  try { if (P.playing) await a.play(); } catch { return false; }
+  while (!a.ended && !a.error) {
+    await new Promise(r => setTimeout(r, 40));
+    if (my !== P.token) { a.pause(); throw new Cancel(); }
+    if (!VO.on) { a.pause(); return true; }
+    if (!P.playing && !a.paused) a.pause();
+    if (P.playing && a.paused && !a.ended) await a.play().catch(() => {});   // not after the end: play() starts it again
+  }
+  return !a.error;
+}
+async function say(text, extra = 0) { cap.textContent = text; return (await voice(text)) ? wait(450 + extra) : wait(readMs(text) + extra); }
 const both = (...ps) => Promise.all(ps);
 const lerp = (a, b, t) => a + (b - a) * t;
 
@@ -446,7 +466,7 @@ async function go(i) {
   const t = h("div", { class: "title-card" }, h("div", { class: "n" }, `Chapter ${P.ch + 1}`), h("h2", {}, CH[P.ch].title));
   stage.append(t); cap.textContent = "";
   try {
-    await wait(1300); t.style.opacity = 0; await wait(450); t.remove();
+    await both(wait(1300), voice(`Chapter ${P.ch + 1}. ${CH[P.ch].title}.`)); t.style.opacity = 0; await wait(450); t.remove();
     await CH[P.ch].run();
     P.seen.add(P.ch); localStorage.setItem("learnChapters", JSON.stringify([...P.seen])); renderNav();
     if (P.ch < CH.length - 1) {
@@ -456,18 +476,39 @@ async function go(i) {
   } catch (e) { if (!(e instanceof Cancel)) { console.error(e); cap.textContent = "The animation stopped with an error: " + e.message; } }
 }
 
+function setVoice(v) { VO.on = v; localStorage.setItem("learnVoice", v ? "on" : "off"); $("#voice").textContent = v ? "Voice: on" : "Voice: off"; $("#voice").setAttribute("aria-pressed", String(v)); if (!v) VO.audio.pause(); }
+$("#voice").onclick = () => setVoice(!VO.on);
 function setPlaying(v) { P.playing = v; $("#play").textContent = v ? "Pause" : "Play"; frame.style.opacity = v ? 1 : .85; }
 $("#play").onclick = () => setPlaying(!P.playing);
 $("#prev").onclick = () => go(P.ch - 1);
 $("#next").onclick = () => go(P.ch + 1);
 $("#again").onclick = () => go(P.ch);
 $("#speed").value = String(P.speed); if ($("#speed").value !== String(P.speed)) $("#speed").append(h("option", { value: P.speed, selected: true }, P.speed + "×"));
-$("#speed").onchange = e => { P.speed = Number(e.target.value); };
+$("#speed").onchange = e => { P.speed = Number(e.target.value); VO.audio.playbackRate = Math.min(4, P.speed); };
 window.addEventListener("keydown", e => {
   if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)) return;
   if (e.key === " ") { e.preventDefault(); setPlaying(!P.playing); }
   if (e.key === "ArrowRight") go(P.ch + 1);
   if (e.key === "ArrowLeft") go(P.ch - 1);
   if (e.key === "r") go(P.ch);
+  if (e.key === "v") setVoice(!VO.on);
 });
-fit(); go((Number(qs.get("ch")) || 1) - 1);
+
+// A browser plays sound only after a click on the page: with a voice, the guide starts with a button.
+(async () => {
+  fit(); setVoice(VO.on);
+  try { VO.clips = (await (await fetch("/narration/index.json")).json()).clips || {}; } catch { VO.clips = {}; }
+  const first = (Number(qs.get("ch")) || 1) - 1, n = Object.keys(VO.clips).length;
+  $("#voice").hidden = !n;
+  if (!n || qs.get("speed")) return go(first);
+  P.ch = first; renderNav(); clear();
+  const startWith = v => { setVoice(v); go(first); };
+  stage.append(h("div", { class: "title-card" },
+    h("div", { class: "n" }, "How the video playground works"), h("h2", {}, "9 chapters · about 7 minutes"),
+    h("p", { class: "muted", style: "margin:0 0 10px" }, "Narrated by the voice of the academy pipeline: Qwen3-TTS 1.7B."),
+    h("div", { style: "display:flex;gap:10px" },
+      h("button", { class: "primary big", onclick: () => startWith(true) }, "▶ Start, with the voice"),
+      h("button", { class: "big", onclick: () => startWith(false) }, "Start, with no sound"))));
+  stage.setAttribute("aria-hidden", "false"); cap.textContent = "Press Start. The space bar pauses, the arrow keys change the chapter, V turns the voice on or off.";
+  stage.querySelector("button.primary").focus();
+})();
