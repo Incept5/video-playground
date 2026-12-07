@@ -17,7 +17,7 @@ const h = (tag, attrs = {}, ...kids) => {
 
 async function api(path, opts = {}) {
   const r = await fetch(path, { method: opts.method || (opts.body ? "POST" : "GET"),
-    headers: { "Content-Type": "application/json" }, body: opts.body ? JSON.stringify(opts.body) : undefined });
+    headers: { "Content-Type": "application/json", "X-Playground": "1" }, body: opts.body ? JSON.stringify(opts.body) : undefined });
   const j = (r.headers.get("content-type") || "").includes("json") ? await r.json() : await r.text();
   if (!r.ok) { const e = new Error((j && j.error) || r.statusText); e.data = j; throw e; }
   return j;

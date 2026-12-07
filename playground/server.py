@@ -36,6 +36,22 @@ def allowed_file(path):
 
 class H(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
+    port = 8188
+
+    def trusted(self):
+        """Only the page of the playground may use the server, not a different web page in the same browser.
+
+        The Host must be this machine (a DNS rebinding attack gives a different name). A change (POST, PUT) must
+        come with the header X-Playground: a page of a different site cannot send it without a CORS preflight,
+        and the server answers no preflight. Its Origin, if any, must be this server.
+        """
+        mine = {f"127.0.0.1:{self.port}", f"localhost:{self.port}"}
+        if self.headers.get("Host") not in mine: return False
+        if self.command in ("POST", "PUT"):
+            if self.headers.get("X-Playground") != "1": return False
+            o = self.headers.get("Origin")
+            if o and o.split("://", 1)[-1] not in mine: return False
+        return True
 
     def log_message(self, fmt, *a):
         if os.environ.get("PLAYGROUND_VERBOSE"): sys.stderr.write("%s\n" % (fmt % a))
@@ -85,6 +101,7 @@ class H(BaseHTTPRequestHandler):
     def do_HEAD(self): self.do_GET()
 
     def do_GET(self):
+        if not self.trusted(): return self.err(403, "only the page of the playground can use this server")
         u = urllib.parse.urlparse(self.path); p, q = u.path, urllib.parse.parse_qs(u.query)
         try:
             if p == "/" or p == "/index.html": return self.send_file(os.path.join(UI, "index.html"))
@@ -126,6 +143,7 @@ class H(BaseHTTPRequestHandler):
             return self.err(500, f"{type(e).__name__}: {e}")
 
     def do_PUT(self):
+        if not self.trusted(): return self.err(403, "only the page of the playground can use this server")
         p = urllib.parse.urlparse(self.path).path
         if m := re.match(r"^/api/graphs/([^/]+)$", p):
             name = urllib.parse.unquote(m.group(1))
@@ -136,6 +154,7 @@ class H(BaseHTTPRequestHandler):
         return self.err(404, "no such route")
 
     def do_POST(self):
+        if not self.trusted(): return self.err(403, "only the page of the playground can use this server")
         p = urllib.parse.urlparse(self.path).path
         try:
             if p == "/api/nodes/reload":
@@ -162,6 +181,7 @@ def serve(port=8188):
     global RUNNER
     N.load_packs(PACKS); E.fix_interrupted(); RUNNER = E.Runner()
     for e in N.LOAD_ERRORS: print(f"pack {e['pack']} did not load:\n{e['error']}", file=sys.stderr)
+    H.port = port
     httpd = ThreadingHTTPServer(("127.0.0.1", port), H)
     print(f"video playground: http://127.0.0.1:{port}   ({len(N.REGISTRY)} node types, data in {E.DATA})", flush=True)
     try: httpd.serve_forever()
