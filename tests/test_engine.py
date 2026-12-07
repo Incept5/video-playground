@@ -201,5 +201,70 @@ class Narration(unittest.TestCase):
         self.assertEqual(voice.wer("It takes 13 minutes and 1 try", "it takes thirteen minutes and one try"), 0)
 
 
+GOOD = '''from playground.node import Input, Node, Param
+
+
+class Shout(Node):
+    category = "core"
+    title = "Shout"
+    doc = "The text in capital letters."
+    inputs = {"text": Input("TEXT")}
+    outputs = {"text": "TEXT"}
+    stage = "step"
+    output_docs = {"text": "the text in capital letters"}
+
+    def run(self, ctx, text):
+        return {"text": text.upper()}
+'''
+
+
+class Builder(unittest.TestCase):
+    def setUp(self):
+        from playground import builder as B
+        self.B, self.tmp = B, tempfile.mkdtemp()
+        self.nodes, self.builds = os.path.join(self.tmp, "nodes"), os.path.join(self.tmp, "builds")
+        os.makedirs(self.nodes); open(os.path.join(self.nodes, "old.py"), "w").write(GOOD.replace("Shout", "Old"))
+        self._n, self._b, B.NODES, B.BUILDS = B.NODES, B.BUILDS, self.nodes, self.builds
+
+    def tearDown(self):
+        self.B.NODES, self.B.BUILDS = self._n, self._b
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        N.load_packs([os.path.join(root, "nodes")])
+
+    def draft(self, code, file="shout.py", target=None):
+        bid = "t-" + file[:-3]; os.makedirs(os.path.join(self.builds, bid))
+        checks, nodes = self.B.static_check(file, code, target)
+        b = {"id": bid, "status": "ready", "file": file, "target": target, "code": code, "checks": checks, "nodes": nodes, "kept": False}
+        self.B._save(b); return b
+
+    def test_parse_and_checks(self):
+        s, f, c = self.B.parse("SUMMARY: It shouts.\nFILE: shout.py\n```python\n" + GOOD + "```")
+        self.assertEqual((s, f), ("It shouts.", "shout.py")); self.assertEqual(c, GOOD)
+        self.assertEqual(self.B.static_check("shout.py", GOOD), ([], [{"class": "Shout", "title": "Shout", "doc": "The text in capital letters.", "category": "core", "stage": "step", "outputs": {"text": "TEXT"}}]))
+        errs, _ = self.B.static_check("Bad Name.py", GOOD.replace('    output_docs = {"text": "the text in capital letters"}\n', ""))
+        self.assertTrue(any("file name" in e for e in errs)); self.assertTrue(any("output_docs" in e for e in errs))
+        self.assertTrue(any("exists" in e for e in self.B.static_check("old.py", GOOD)[0]))   # a new node does not take a used name
+        self.assertTrue(any("syntax" in e for e in self.B.static_check("x.py", "def (:")[0]))
+
+    def test_keep_and_undo(self):
+        b = self.draft(GOOD)
+        k = self.B.keep(b["id"], [self.nodes])
+        self.assertTrue(k["kept"]); self.assertEqual(k["types"], ["shout.Shout"]); self.assertIn("shout.Shout", N.REGISTRY)
+        self.B.undo(b["id"], [self.nodes])
+        self.assertFalse(os.path.exists(os.path.join(self.nodes, "shout.py"))); self.assertNotIn("shout.Shout", N.REGISTRY)
+
+    def test_change_and_undo_puts_back(self):
+        before = open(os.path.join(self.nodes, "old.py")).read()
+        b = self.draft(before.replace("text.upper()", "text.upper() + '!'"), "old.py", target="old.py")
+        self.assertTrue(self.B.keep(b["id"], [self.nodes])["kept"])
+        self.B.undo(b["id"], [self.nodes])
+        self.assertEqual(open(os.path.join(self.nodes, "old.py")).read(), before)
+
+    def test_a_file_that_does_not_load_is_not_kept(self):
+        b = self.draft(GOOD.replace("return {", "import no_such_module_x\n        return {").replace("from playground", "import no_such_module_y\nfrom playground"))
+        k = self.B.keep(b["id"], [self.nodes])
+        self.assertFalse(k["kept"]); self.assertTrue(k["load_errors"]); self.assertFalse(os.path.exists(os.path.join(self.nodes, "shout.py")))
+
+
 if __name__ == "__main__":
     unittest.main()

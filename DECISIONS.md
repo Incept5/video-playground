@@ -129,3 +129,24 @@ not in Git (as media of the academy, D7 of the academy): a new clone runs `narra
 the guide with no sound.
 
 **What lost.** Clips in Git would give the voice to each clone at once, for about 4 MB.
+
+## D8 · 2026-12-07 · Claude writes a node as text; the person keeps it or not
+
+**Context.** Sasha asked to make a new node with Claude. A node is Python that runs with the permissions of the
+person. Claude can write the file with its own tools, or give the text of the file only.
+
+**Decision.** The server calls the `claude` command with no tools (`--tools ""`), 1 turn, no settings of a project
+and no MCP servers, in an empty folder. The prompt has the README part "Write a node", `playground/node.py`, the
+2 helpers, 2 example packs, 1 line for each node that exists, and the list of models. Claude answers with a summary,
+a file name and the file. The server checks the file with no run (the syntax, a class that extends Node, a valid
+stage, a text for each output, a new file name). Nothing runs before the person presses Keep. Keep writes the file
+into `nodes/` and loads the packs; a file that does not load is removed at once. Undo puts `nodes/` back as before.
+A change to a pack that exists sends the whole file and shows the changed lines. The drafts stay in `data/builds/`.
+
+**Consequences.** The person reads all the code before it runs. A draft that is wrong costs 1 more draft, not a
+broken `nodes/`. A kept file is not committed: the person commits it. The writer is a Claude writer of the list of
+models (Opus 5.5 by default; Haiku 5.5 made a correct first test node in 15 seconds for US$0.006).
+
+**What lost.** Claude with tools (Edit, Bash) can run the node, see the error and correct it in 1 session. It is
+faster for a hard node, but it runs code before the person reads it, and it can change files outside `nodes/`.
+"Ask Claude to fix it" gives the same loop, 1 step at a time, with the person in it.

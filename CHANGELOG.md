@@ -4,6 +4,14 @@ Newest first. Each entry says what changed, why, and where it is visible. The de
 
 ## 2026-12-07
 
+- **ui, engine** Build a node with Claude (D8). The button **Build a node** asks for what the node must do; a Claude
+  writer gives 1 file of `nodes/` as text, with no tools. The page shows the summary, the nodes and the code, with
+  Keep, Undo, Change it and Ask Claude to fix it. **Change with Claude** in the inspector changes the file of a node
+  and shows the changed lines. New: `playground/builder.py`, the routes `/api/builds` and `/api/packs/<name>`, 4
+  tests. Also a fix of the server: a POST body that the server did not read broke the next request on the same
+  connection ("Unsupported method ('{}GET')"); the server now reads each body before it answers. Tested: a real
+  draft by Claude Haiku 5.5 (15 seconds, US$0.006) gave a node that counts words; it was kept, ran in a graph
+  (19 words, 7.6 seconds at 150 words per minute), put on the canvas and undone, in the light and dark colours.
 - **ui** The guide has a slider to move in a chapter, the speeds 1×, 1.1×, 1.25× and 1.5×, and a drawn folder icon.
   Why: Sasha asked for a slider and for these speeds, and found the folder icon of chapter 8 wrong (2 boxes with round
   corners, which looked like a blob). How: 1 clock for each chapter; each move waits on it. A jump starts the chapter

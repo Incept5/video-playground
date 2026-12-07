@@ -142,6 +142,23 @@ python3 -m playground nodes          # each node type, with its inputs, outputs 
 
 ## Write a node
 
+### With Claude
+
+Press **Build a node** and say what the node must do: what it needs, what it gives, and which settings. A Claude
+writer of the list of models writes 1 file of `nodes/`. Claude gets no tools: it gives only text, and nothing runs.
+The page shows a summary, the nodes of the file and the code, then:
+
+- **Keep** writes the file into `nodes/` and loads it. If the file does not load, `nodes/` is put back at once.
+- **Undo** removes the file, or puts back the file of before.
+- **Change it** sends your words and the draft back to Claude for a new draft.
+- **Ask Claude to fix it** sends the problems of the checks back to Claude.
+
+To change a node that exists, select it and press **Change with Claude**. The page shows the changed lines. Each
+draft costs money; the page shows its cost and its time. The drafts are in `data/builds/<id>/` (the prompt, the
+answer, the code). A kept file is not in Git: read it, then commit it when you want to keep it (D8).
+
+### By hand
+
 1 file in `nodes/` is 1 pack. A class that extends `Node` is 1 node type. Press "Reload nodes" in the UI after a
 change: there is no need to stop the server.
 
@@ -201,7 +218,7 @@ ui/           the page: index.html, app.js, style.css; the animated guide: learn
 graphs/       the graphs, 1 JSON file each
 tests/        the tests of the engine
 data/         not in Git: cache/ (the results of nodes), runs/ (the records and the logs), narration/ (the voice of
-              the guide)
+              the guide), builds/ (the drafts of Build a node)
 ```
 
 ## What the playground does not do
@@ -210,6 +227,7 @@ data/         not in Git: cache/ (the results of nodes), runs/ (the records and 
   (`CHANGELOG.md`, `DECISIONS.md`) apply to it there.
 - It does not delete old results. `data/` grows; delete `data/cache` to start again (the runs then show results
   that are not on disk).
+- It does not commit a node that Claude wrote. Keep puts the file in `nodes/`; you read it and commit it.
 - It listens on 127.0.0.1 only, and it has no accounts. Do not open its port to a network.
 - A node runs its command with your permissions. A graph from a different person can run any command (the node
   Shell command): read a graph before you run it.

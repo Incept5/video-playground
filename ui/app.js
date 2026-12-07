@@ -482,6 +482,7 @@ function renderInspector() {
     h("button", { class: "primary", onclick: () => runGraph({ targets: [n.id] }), title: "Run this node and the nodes it needs" }, "Run to here"),
     h("button", { onclick: () => runGraph({ targets: [n.id], fresh: [n.id] }), title: "Run this node again with no cache: for a new take of a voice" }, "Run again, no cache"),
     h("button", { onclick: () => duplicateNode(n.id), title: "A copy with the same inputs (⌘D): a second branch to compare" }, "Duplicate"),
+    h("button", { onclick: () => openBuild({ target: n.type.split(".")[0] + ".py", nodeTitle: sp.title }), title: "Claude changes the file of this node; you read the changes, then keep them or not" }, "Change with Claude"),
     h("button", { class: "danger", onclick: () => removeNode(n.id) }, "Delete")));
   if (sp.params.length) {
     el.append(h("h3", {}, "Parameters"));
@@ -814,6 +815,129 @@ function toast(msg, ms = 3500) {
   document.body.append(toastEl); const el = toastEl; setTimeout(() => el.remove(), ms);
 }
 
+// ------------------------------------------------------------------ build a node with Claude (D8)
+// A person says what a node must do; a writer model gives 1 pack file; the person reads it, then keeps it or not.
+
+const IDEAS = [
+  "Cut the silence at the start and the end of an audio file, and give the new length.",
+  "Make an animated GIF of the first 5 seconds of a video, 480 pixels wide.",
+  "Count the words of a text, and give the time to say it at a pace in words per minute that I set.",
+  "Put the captions of an SRT file on a video.",
+];
+
+async function writers() {
+  const r = await api("/api/models");
+  return r.models.filter(m => m.role === "writer" && m.adapter === "claude-cli" && m.enabled !== false);
+}
+
+function lineDiff(a, b) {   // the lines of b, each marked: same, added; and the removed lines of a (a small LCS)
+  const x = a.split("\n"), y = b.split("\n"), n = x.length, m = y.length;
+  if (n * m > 4e6) return y.map(l => ["+", l]);
+  const L = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = x[i] === y[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const out = []; let i = 0, j = 0;
+  while (i < n && j < m) { if (x[i] === y[j]) { out.push([" ", y[j]]); i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) out.push(["-", x[i++]]); else out.push(["+", y[j++]]); }
+  while (i < n) out.push(["-", x[i++]]); while (j < m) out.push(["+", y[j++]]);
+  return out;
+}
+function diffView(rows) {   // the changed lines with 3 lines around them
+  const keep = new Set(); rows.forEach((r, i) => { if (r[0] !== " ") for (let k = i - 3; k <= i + 3; k++) keep.add(k); });
+  const out = []; let gap = false;
+  rows.forEach((r, i) => { if (keep.has(i)) { out.push(h("div", { class: "dl d" + (r[0] === "+" ? "a" : r[0] === "-" ? "r" : "s") }, r[0] + " " + r[1])); gap = false; } else if (!gap) { out.push(h("div", { class: "dl dg" }, "⋯")); gap = true; } });
+  return h("pre", { class: "code diff" }, out.length ? out : "No change.");
+}
+
+async function openBuild(opts = {}) {   // opts: {target: "voice.py", nodeTitle} to change a pack; {id} to open a draft
+  const ws = await writers();
+  if (!ws.length) return toast("No Claude writer is on. Turn one on in Models.");
+  const box = h("div", { class: "build" }); openModal(box, true);
+  if (opts.id) return showDraft(box, await api("/api/builds/" + opts.id));
+  const target = opts.target, base = target ? (await api("/api/packs/" + target.replace(/\.py$/, ""))).code : null;
+  const req = h("textarea", { rows: 4, placeholder: target ? `What must change in ${opts.nodeTitle || target}?` : "What must the node do? What does it need (inputs), what does it give (outputs), and which settings?", "aria-label": "The request" });
+  const model = h("select", { "aria-label": "The writer model" }, ws.map(m => h("option", { value: m.id, selected: m.id === (localStorage.getItem("buildModel") || "claude-opus-5-5") ? true : null }, m.label || m.id)));
+  const recent = h("div", {}); api("/api/builds").then(list => { if (!list.length) return; recent.append(h("h3", {}, "Earlier drafts"), h("ul", { class: "plist" }, list.slice(0, 8).map(d =>
+    h("li", {}, h("button", { class: "linkish", onclick: () => openBuild({ id: d.id }) }, d.request.slice(0, 90) + (d.request.length > 90 ? "…" : "")), " ", h("span", { class: "muted" }, `${d.file || ""} · ${d.kept ? "kept" : d.status}${d.cost_usd != null ? ` · US$${d.cost_usd}` : ""}`))))); });
+  box.append(
+    h("h2", { style: "margin-top:0" }, target ? `Change ${opts.nodeTitle || target} with Claude` : "Build a node with Claude"),
+    h("p", { class: "muted" }, target
+      ? `Claude gets nodes/${target} and gives the whole file back, changed. You read the changes, then keep them or not. Undo puts the file of before back.`
+      : "Say what the node must do. Claude writes 1 file of nodes/ with no tools: it gives only text. You read the code, then keep it or not. Nothing runs before you press Keep."),
+    req,
+    target ? null : h("div", { class: "ideas" }, h("span", { class: "muted" }, "Ideas: "), IDEAS.map(t => h("button", { class: "chip", onclick: () => { req.value = t; req.focus(); } }, t.split(",")[0]))),
+    h("div", { class: "btn-row", style: "align-items:center" },
+      h("label", { class: "field-inline" }, "Writer", model),
+      h("span", { class: "muted" }, "It costs money for each draft. The cost shows after."),
+      h("span", { class: "grow" }),
+      h("button", { onclick: closeModal }, "Cancel"),
+      h("button", { class: "primary", onclick: async () => {
+        if (!req.value.trim()) return req.focus();
+        localStorage.setItem("buildModel", model.value);
+        try { const d = await api("/api/builds", { body: { request: req.value, model: model.value, target } }); waitDraft(box, d.id, base); }
+        catch (e) { toast(e.message); }
+      } }, "Write the node"))),
+  box.append(recent);
+  req.focus();
+}
+
+async function waitDraft(box, id, base) {
+  box.textContent = "";
+  const t0 = Date.now(), line = h("p", {}, "Claude writes the node…");
+  box.append(h("h2", { style: "margin-top:0" }, "Claude writes the node"), h("div", { class: "bar indeterminate", style: "display:block;margin:10px 0" }, h("span")), line,
+    h("p", { class: "muted" }, "This takes about 1 to 3 minutes. You can close this window: the draft is kept, and Build a node lists it."));
+  for (;;) {
+    await new Promise(r => setTimeout(r, 1500));
+    if (!box.isConnected) return;
+    const d = await api("/api/builds/" + id);
+    line.textContent = `Claude writes the node… ${Math.round((Date.now() - t0) / 1000)} s`;
+    if (d.status !== "running") return showDraft(box, d, base);
+  }
+}
+
+async function showDraft(box, d, base) {
+  box.textContent = "";
+  const head = h("h2", { style: "margin-top:0" }, d.target ? `A change to nodes/${d.target}` : `A new node: nodes/${d.file || "?"}`);
+  const meta = h("p", { class: "muted" }, `${d.model} · ${d.seconds ?? "…"} s · US$${d.cost_usd ?? "?"} · draft ${d.id}`);
+  box.append(head, h("p", {}, h("b", {}, "Request: "), d.request), meta);
+  if (d.status === "failed") {
+    box.append(h("p", { class: "err" }, "Claude did not give a node:"), h("pre", { class: "err" }, d.error || ""),
+      h("div", { class: "btn-row" }, h("button", { class: "primary", onclick: () => openBuild(d.target ? { target: d.target } : {}) }, "Try again"), h("button", { onclick: closeModal }, "Close")));
+    return;
+  }
+  if (d.summary) box.append(h("p", { class: "summary-box" }, d.summary));
+  if (d.nodes?.length) box.append(h("ul", { class: "plist" }, d.nodes.map(n => h("li", {}, h("i", { class: "lg-bar", style: `display:inline-block;margin-right:6px;background:${catColor(n.category)}` }),
+    h("b", {}, n.title), " ", stageTag(n.stage || "step"), " ", h("span", { class: "muted" }, n.category), n.doc ? h("div", { class: "muted" }, n.doc) : null))));
+  const problems = [...(d.checks || []), ...(d.load_errors || [])];
+  if (problems.length) box.append(h("p", { class: "err" }, d.load_errors?.length ? "The file did not load, so nodes/ is as it was before:" : "The checks found problems:"),
+    h("ul", { class: "err" }, problems.map(p => h("li", {}, p.length > 600 ? p.slice(-600) : p))));
+  if (d.target && base == null && !d.kept) { try { base = (await api("/api/packs/" + d.target.replace(/\.py$/, ""))).code; } catch {} }
+  const codeView = h("div", {});
+  const showCode = mode => { codeView.textContent = ""; codeView.append(mode === "diff" && base != null ? diffView(lineDiff(base, d.code)) : h("pre", { class: "code" }, d.code)); };
+  showCode(d.target ? "diff" : "code");
+  box.append(h("div", { class: "btn-row" }, h("strong", {}, "The code"), h("span", { class: "grow" }),
+    d.target ? [h("button", { onclick: () => showCode("diff") }, "The changes"), h("button", { onclick: () => showCode("code") }, "The whole file")] : null), codeView);
+
+  const more = h("textarea", { rows: 2, placeholder: "What must Claude change in this draft?", "aria-label": "A change to the draft" });
+  const redo = async (body) => { try { const n = await api("/api/builds", { body: { model: d.model, target: d.target, parent: d.id, ...body } }); waitDraft(box, n.id, base); } catch (e) { toast(e.message); } };
+  const actions = h("div", { class: "btn-row" });
+  if (d.kept) {
+    actions.append(h("span", { class: "ok-text" }, `Kept in nodes/${d.file}. New in the node list: ${(d.types || []).map(t => S.specs[t]?.title || t).join(", ")}. Not in Git: commit it when you want to keep it.`), h("span", { class: "grow" }),
+      ...((d.types || []).length ? [h("button", { class: "primary", onclick: () => { closeModal(); const r = canvas.getBoundingClientRect(); const [x, y] = toWorld(r.left + r.width / 2, r.top + r.height / 3); addNode(d.types[0], x - 90, y); } }, "Put it on the canvas")] : []),
+      h("button", { onclick: async () => { try { const u = await api(`/api/builds/${d.id}/undo`, { body: {} }); await loadSpecs(); render(); toast(d.target ? `nodes/${d.file} is as it was before.` : `nodes/${d.file} is removed.`); showDraft(box, u, base); } catch (e) { toast(e.message); } } }, "Undo"),
+      h("button", { onclick: closeModal }, "Close"));
+  } else {
+    actions.append(
+      h("button", { class: "primary", disabled: (d.checks || []).length ? true : null, title: "Write the file into nodes/ and load it", onclick: async () => {
+        try { const k = await api(`/api/builds/${d.id}/keep`, { body: {} }); await loadSpecs(); render(); if (k.kept) toast(`Kept: nodes/${k.file}`); showDraft(box, k, base); } catch (e) { toast(e.message); } } }, "Keep"),
+      ...(problems.length ? [h("button", { onclick: () => redo({ request: d.request, error: problems.join("\n") }) }, "Ask Claude to fix it")] : []),
+      h("span", { class: "grow" }), h("button", { onclick: closeModal }, "Discard"));
+    box.append(actions, h("div", { class: "btn-row", style: "align-items:flex-start" }, more,
+      h("button", { onclick: () => { if (more.value.trim()) redo({ request: d.request + "\n\nChange: " + more.value.trim() }); else more.focus(); } }, "Change it")));
+    return;
+  }
+  box.append(actions);
+}
+$("#btn-build").addEventListener("click", () => openBuild());
+
 // ------------------------------------------------------------------ the tour: the real parts of the page, 1 at a time
 
 const TOUR = [
@@ -824,6 +948,7 @@ const TOUR = [
   ["#inspector", "The inspector", "Click a node: its settings, its inputs and outputs, and its result (audio, video, pictures, the log) show here."],
   ["#btn-run", "Run", "Run runs the graph in the order of the links. A node with the same code, settings and inputs as before does not run again: it comes from the cache (purple)."],
   ["#btn-runs", "Runs", "Each run is kept. Select 2 runs and press Compare to watch or hear the 2 results side by side."],
+  ["#btn-build", "Build a node", "Say what a new node must do, and Claude writes it. You read the code, then keep it or not. To change a node, select it and press Change with Claude."],
   ["#btn-models", "Models", "The list of the models that the nodes can use: writers, voices, transcribers, the accent check. Turn them on or off, test them, add one."],
   ["#btn-learn", "Learn", "The animated guide, and this tour, are here."],
 ];

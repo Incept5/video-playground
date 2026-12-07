@@ -20,7 +20,7 @@
 import json, mimetypes, os, re, subprocess, sys, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import engine as E, models as M, node as N
+from . import builder as B, engine as E, models as M, node as N
 
 UI = os.path.join(E.ROOT, "ui")
 GRAPHS = os.path.join(E.ROOT, "graphs")
@@ -83,6 +83,7 @@ class H(BaseHTTPRequestHandler):
 
     # -- replies
     def send(self, code, body=b"", ctype="application/json", headers=None):
+        if self.command in ("POST", "PUT", "DELETE"): self.body()   # read the body of the request before the answer
         if isinstance(body, (dict, list)): body = json.dumps(body, default=str).encode()
         elif isinstance(body, str): body = body.encode()
         self.send_response(code)
@@ -95,8 +96,14 @@ class H(BaseHTTPRequestHandler):
     def err(self, code, msg): self.send(code, {"error": msg})
 
     def body(self):
-        n = int(self.headers.get("Content-Length") or 0)
-        return json.loads(self.rfile.read(n) or b"{}")
+        """The JSON body, read once for each request. 1 handler serves all the requests of a connection (HTTP/1.1),
+        so the body is kept with the request that sent it. A body that stays unread breaks the next request."""
+        if getattr(self, "_body_of", None) is not self.headers:
+            n = int(self.headers.get("Content-Length") or 0)
+            raw = self.rfile.read(n) if n else b""
+            self._body_of, self._body = self.headers, raw
+        try: return json.loads(self._body or b"{}")
+        except ValueError: return {}
 
     def send_file(self, path):
         if not os.path.isfile(path): return self.err(404, "no such file")
@@ -153,6 +160,13 @@ class H(BaseHTTPRequestHandler):
             if p == "/api/models":
                 return self.send(200, {"models": M.all_entries(), "roles": M.ROLES, "adapters": M.ADAPTERS})
             if p == "/api/runs": return self.send(200, E.list_runs())
+            if p == "/api/builds": return self.send(200, B.list_builds())
+            if m := re.match(r"^/api/builds/([\w-]+)$", p):
+                try: return self.send(200, B.load(m.group(1)))
+                except (OSError, ValueError): return self.err(404, "no such draft")
+            if m := re.match(r"^/api/packs/([a-z][a-z0-9_]{0,40})$", p):   # the source of a pack, for "Change this node with Claude"
+                f = os.path.join(E.ROOT, "nodes", m.group(1) + ".py")
+                return self.send(200, {"file": m.group(1) + ".py", "code": open(f).read()}) if os.path.exists(f) else self.err(404, "no pack in nodes/")
             if m := re.match(r"^/api/runs/([\w-]+)$", p):
                 try: return self.send(200, E.load_run(m.group(1)))
                 except FileNotFoundError: return self.err(404, "no such run")
@@ -202,6 +216,14 @@ class H(BaseHTTPRequestHandler):
         try:
             if p == "/api/nodes/reload":
                 N.load_packs(PACKS); return self.send(200, {"nodes": len(N.REGISTRY), "errors": N.LOAD_ERRORS})
+            if p == "/api/builds":   # a draft by Claude: it costs money (the page says so before)
+                b = self.body()
+                if not (b.get("request") or "").strip(): return self.err(400, "say what the node must do")
+                try: return self.send(200, B.start(b["request"].strip(), b.get("model") or "claude-opus-5-5", b.get("target"), b.get("parent"), b.get("error")))
+                except ValueError as e: return self.err(400, str(e))
+            if m := re.match(r"^/api/builds/([\w-]+)/(keep|undo)$", p):
+                try: return self.send(200, (B.keep if m.group(2) == "keep" else B.undo)(m.group(1), PACKS))
+                except (OSError, ValueError) as e: return self.err(400, str(e))
             if p == "/api/validate": return self.send(200, {"errors": E.validate(self.body()["graph"])})
             if p == "/api/run":
                 b = self.body(); g = b["graph"]
