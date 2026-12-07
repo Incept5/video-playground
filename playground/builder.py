@@ -61,7 +61,16 @@ def prompt(request, target=None, base=None, error=None):
         "numerals for numbers, no contractions.",
         "- The file name: lower case, letters, digits and _, ending in .py, not starting with _. Do not use the name of a pack that exists "
         "unless you change that pack.",
-        "- Do not delete files, do not use the network, do not change anything outside the folder of the node.",
+        "- The node must work as soon as it is kept, with no setup by the person. Do not ask the person to make a folder, to "
+        "fill it with files, or to install a tool. If the node needs content (pictures, GIFs, sounds, data), it gets the content "
+        "itself: from an input, or from the internet with urllib (a service that needs no key first; a key only from an "
+        "environment variable, as an option, with a clear error that names it), or it makes the content (ffmpeg, Python). "
+        "A folder of the person's own files can be 1 more choice, never the only way. Keep the source, the page and the "
+        "licence of content from the internet in an output.",
+        "- Send to the internet only what the node needs (for example the search words), never a file of the person.",
+        "- Each input in inputs must be necessary: an input that the node can work without is Input(..., optional=True), "
+        "and run gets None for it. The page marks a necessary input with no link, and does not run the graph.",
+        "- Do not delete files outside the folder of the node, and do not change anything outside it.",
         "Answer in exactly this form, and nothing else:",
         "SUMMARY: <2 to 4 short sentences: what the node does, its inputs and outputs, and how to test it>\nFILE: <name>.py\n```python\n<the whole file>\n```",
         "## How to write a node (README.md)\n" + _section(readme, "## Write a node", "## The command line"),

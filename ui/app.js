@@ -138,11 +138,13 @@ function renderNodes() {
       .slice(0, 3).map(p => h("div", {}, `${p.name}: ${p.kind === "model" ? (p.choices.find(c => c.value === n.params[p.name])?.label || n.params[p.name]) : fmtVal(n.params[p.name])}`));
     const sweepKeys = Object.keys(S.graph.sweep || {}).filter(k => k.startsWith(n.id + "."));
     if (sweepKeys.length) summary.unshift(h("div", { style: "color:var(--warn)" }, `sweep: ${sweepKeys.map(k => k.split(".")[1]).join(", ")}`));
-    const el = h("div", { class: `node cat-${sp.category} ${S.sel === n.id ? "selected" : ""} ${st ? "st-" + st.status : ""}`,
+    const missing = sp.inputs.filter(i => !i.optional && !linkedIn.has(n.id + "." + i.name));
+    if (missing.length) summary.unshift(h("div", { class: "needs" }, `needs a link: ${missing.map(i => i.name).join(", ")}`));
+    const el = h("div", { class: `node cat-${sp.category} ${S.sel === n.id ? "selected" : ""} ${st ? "st-" + st.status : ""} ${missing.length ? "needs-link" : ""}`,
         "data-id": n.id, style: `left:${n.pos[0]}px;top:${n.pos[1]}px`, title: st && st.error ? st.error.slice(0, 400) : "" },
       h("header", {}, h("span", { class: "dot" }), h("span", { class: "title" }, sp.title), h("span", { class: "nid" }, n.id)),
       (sp.inputs.length || sp.outputs.length) ? h("div", { class: "ports" },
-        h("div", { class: "ins" }, sp.inputs.map(i => h("div", { class: `port in ${linkedIn.has(n.id + "." + i.name) ? "linked" : ""} ${i.optional ? "optional" : ""}`,
+        h("div", { class: "ins" }, sp.inputs.map(i => h("div", { class: `port in ${linkedIn.has(n.id + "." + i.name) ? "linked" : (i.optional ? "" : "missing")} ${i.optional ? "optional" : ""}`,
           "data-port": i.name, "data-type": i.type, style: `--pc:${typeColor(i.type)}`, title: `${i.name}: ${i.type}${i.optional ? " (optional)" : ""}${i.doc ? "\n" + i.doc : ""}\nClick: the nodes that can give it. Drag: a link.` },
           h("i"), h("span", {}, i.name)))),
         h("div", { class: "outs" }, sp.outputs.map(o => h("div", { class: `port out ${linkedOut.has(n.id + "." + o.name) ? "linked" : ""}`,
@@ -152,6 +154,7 @@ function renderNodes() {
       h("div", { class: `bar ${st && st.progress == null ? "indeterminate" : ""}` }, h("span", { style: st && st.progress != null ? `width:${Math.round(st.progress * 100)}%` : "" })));
     nodesEl.append(el);
   }
+  renderProblems();
 }
 
 function portPos(nid, side, name) {
@@ -554,7 +557,55 @@ function renderGraphInfo(el) {
 
 // ------------------------------------------------------------------ runs
 
+// The necessary inputs with no link, in the nodes that a run needs: all the nodes, or the targets and the nodes before them.
+function missingLinks(targets) {
+  let ids = S.graph.nodes.filter(n => n.type !== "core.Note").map(n => n.id);
+  if (targets) {
+    const need = new Set(), stack = [...targets];
+    while (stack.length) { const id = stack.pop(); if (need.has(id)) continue; need.add(id); S.graph.links.filter(l => l.to[0] === id).forEach(l => stack.push(l.from[0])); }
+    ids = [...need];
+  }
+  const linked = new Set(S.graph.links.map(l => l.to.join("."))), out = [];
+  for (const id of ids) {
+    const sp = spec(nodeById(id)); if (!sp) continue;
+    for (const i of sp.inputs) if (!i.optional && !linked.has(id + "." + i.name)) out.push({ nid: id, title: sp.title, input: i.name, type: i.type, doc: i.doc });
+  }
+  return out;
+}
+
+// The bar on the canvas: why the graph cannot run, or why the last run stopped.
+function renderProblems() {
+  const box = $("#problems"); if (!box) return;
+  box.textContent = ""; box.hidden = true;
+  const close = h("button", { class: "linkish close", title: "Close", onclick: () => { S.blocked = null; S.closedRun = S.run?.id; renderProblems(); } }, "×");
+  if (S.blocked) {
+    const miss = missingLinks(S.blocked.targets);
+    if (!miss.length) { S.blocked = null; toast("All the necessary links are there: the graph can run now."); }
+    else {
+      box.hidden = false; box.className = "problems";
+      box.append(close, h("strong", {}, `The graph did not run: ${miss.length} necessary input${miss.length > 1 ? "s have" : " has"} no link`),
+        h("ul", {}, miss.map(m => h("li", {},
+          h("button", { class: "linkish", onclick: () => { S.sel = m.nid; render(); } }, `${m.title} (${m.nid})`), ` needs a link to its input ${m.input} (${m.type.toLowerCase()})`,
+          m.doc ? h("span", { class: "muted" }, ` — ${m.doc}`) : null, " ",
+          h("button", { class: "linkish", onclick: ev => { S.sel = m.nid; render(); const r = ev.target.getBoundingClientRect(); openSuggest("in", [m.nid, m.input], m.type, r.left, r.bottom); } }, "Add a node that gives this…")))));
+      return;
+    }
+  }
+  const r = S.run;
+  if (r && r.status === "failed" && S.closedRun !== r.id) {
+    const failed = Object.entries(r.nodes || {}).filter(([, s]) => s.status === "failed");
+    const last = t => (t || "").trim().split("\n").filter(Boolean).slice(-1)[0] || "failed";
+    box.hidden = false; box.className = "problems";
+    box.append(close, h("strong", {}, `The run stopped (${r.id})`),
+      failed.length ? h("ul", {}, failed.map(([id, s]) => h("li", {}, h("button", { class: "linkish", onclick: () => { S.sel = id; render(); } }, `${spec(nodeById(id))?.title || id} (${id})`), `: ${last(s.error)}`)))
+        : h("pre", {}, (r.error || "failed").slice(-800)));
+  }
+}
+
 async function runGraph(opts = {}) {
+  const miss = missingLinks(opts.targets);
+  if (miss.length) { S.blocked = { targets: opts.targets }; S.sel = S.sel && miss.some(m => m.nid === S.sel) ? S.sel : miss[0].nid; render(); return; }
+  S.blocked = null;
   try {
     const sweep = Object.keys(S.graph.sweep || {}).length && !opts.targets ? S.graph.sweep : null;
     const r = await api("/api/run", { body: { graph: S.graph, name: S.graph.name, targets: opts.targets, fresh: opts.fresh, sweep } });
@@ -577,7 +628,7 @@ function poll() {
       S.run = await api("/api/runs/" + S.run.id);
       const after = JSON.stringify(Object.values(S.run.nodes).map(s => [s.status, s.progress]));
       if (before !== after) { renderNodes(); renderWires(); if (!S.sel || nodeStatus(S.sel)?.status !== "running" || !S.logTimer) renderInspector(); }
-      updateRunStatus(); if (!["queued", "running"].includes(S.run.status)) { refreshRuns(); renderInspector(); }
+      updateRunStatus(); if (!["queued", "running"].includes(S.run.status)) { refreshRuns(); renderInspector(); renderProblems(); }
     } catch (e) { }
     poll();
   }, 1000);

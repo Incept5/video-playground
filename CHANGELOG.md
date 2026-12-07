@@ -4,6 +4,16 @@ Newest first. Each entry says what changed, why, and where it is visible. The de
 
 ## 2026-12-07
 
+- **ui, nodes** A missing link shows, and a node gets its own content (D9). Why: Sasha's graph `Gif-test` stopped
+  with "the input text has no link", and the page did not say so; its GIF node needed a folder `~/gifs` that did not
+  exist. Now: each necessary input with no link is red on its node, with "needs a link: …"; Run and Run to here do
+  not start, and a bar lists the missing links with "Add a node that gives this…"; when a run stops, the bar names
+  the node that failed and its error. GIF overlay (`nodes/gif_overlay.py`) searches Giphy (with `GIPHY_API_KEY`) or
+  Wikimedia Commons (no key), takes the first animated GIF, and keeps its page, licence and credit; a folder is an
+  option. The rules of Build a node now say that a node must work with no setup. Tested: a real run put an animated
+  rocket GIF of Wikimedia Commons (CC BY-SA 4.0) on a test video in 6.4 seconds; the page refused a run of
+  `Gif-test` and listed its 2 missing links; a run with a wrong path showed "Load file (n3): no file at …"; light
+  and dark.
 - **ui, engine** Load file has a **Choose…** button beside its path: it opens the Finder dialog of macOS, and the
   path that you choose goes into the field. Why: Sasha asked for a file selection like Finder. How: a text parameter
   can have `pick="file"` or `pick="folder"`; the route `POST /api/pick` runs `osascript` (`choose file` or `choose

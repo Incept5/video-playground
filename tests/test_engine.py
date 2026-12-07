@@ -178,7 +178,8 @@ class Packs(unittest.TestCase):
         self.assertEqual(N.LOAD_ERRORS, [])
         self.assertIn("academy.Workspace", reg); self.assertNotIn("academy.Step", reg)
         for g in os.listdir(os.path.join(root, "graphs")):
-            self.assertEqual(E.validate(json.load(open(os.path.join(root, "graphs", g)))), [], g)
+            errs = [e for e in E.validate(json.load(open(os.path.join(root, "graphs", g)))) if not e.endswith("has no link")]
+            self.assertEqual(errs, [], g)   # a saved graph can be a draft: the page marks a missing link
         # the UI explains each node: a stage that it knows, and a text for each output
         for t, cls in reg.items():
             sp = cls.spec()
@@ -264,6 +265,17 @@ class Builder(unittest.TestCase):
         b = self.draft(GOOD.replace("return {", "import no_such_module_x\n        return {").replace("from playground", "import no_such_module_y\nfrom playground"))
         k = self.B.keep(b["id"], [self.nodes])
         self.assertFalse(k["kept"]); self.assertTrue(k["load_errors"]); self.assertFalse(os.path.exists(os.path.join(self.nodes, "shout.py")))
+
+
+class GifSearch(unittest.TestCase):
+    def test_queries(self):
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        g = N.load_packs([os.path.join(root, "nodes")]).get("gif_overlay.GifOverlay")
+        mod = sys.modules[g.__module__] if g else None
+        if not mod: self.skipTest("the pack gif_overlay is not here")
+        self.assertEqual(mod.queries("anything", "  cats  "), ["cats"])
+        q = mod.queries("The rocket launch sends the model into orbit.", "")
+        self.assertEqual(q[0], "launch rocket model"); self.assertEqual(len(q), len(set(q)))
 
 
 if __name__ == "__main__":

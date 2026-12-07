@@ -150,3 +150,28 @@ models (Opus 5.5 by default; Haiku 5.5 made a correct first test node in 15 seco
 **What lost.** Claude with tools (Edit, Bash) can run the node, see the error and correct it in 1 session. It is
 faster for a hard node, but it runs code before the person reads it, and it can change files outside `nodes/`.
 "Ask Claude to fix it" gives the same loop, 1 step at a time, with the person in it.
+
+## D9 · 2026-12-07 · A node gets its own content; a missing link shows before a run
+
+**Context.** Sasha made a GIF overlay node with Build a node (D8). Claude followed the rule "do not use the network",
+so the node read GIFs from a folder `~/gifs` that did not exist. The run also stopped with "the input text has no
+link", and the page did not show it: the reason was only in the record of the run. Sasha asked that a missing
+necessary link shows, and that a node does not need a folder: it must be dynamic, or Claude must add the content.
+
+**Decision.**
+- A node must work as soon as it is kept, with no setup. If it needs content, it gets it from an input, from the
+  internet (a service with no key first; a key only as an option, from an environment variable), or it makes it. A
+  folder of the person's files is an option, never the only way. It sends only what it needs (for example the search
+  words), and keeps the source, the page and the licence. The rules of Build a node say this.
+- GIF overlay searches Giphy if `GIPHY_API_KEY` is set, else Wikimedia Commons (no key), and takes the first
+  animated GIF. The folder is the 3rd source.
+- The page marks each necessary input with no link (red), and a run that needs it does not start: a bar lists the
+  missing links, with "Add a node that gives this…". When a run stops, the bar says which node failed and why.
+- A saved graph can miss a link (a draft); the test of the packs accepts that, and nothing else.
+
+**Consequences.** The search words of a beat go to Giphy or to Wikimedia. A GIF of Wikimedia has a licence such as
+CC BY-SA: the result keeps the credit, and a published video must show it. A result is cached by the text and the
+settings, so the same text gives the same GIF until "Run again, no cache".
+
+**What lost.** Openverse (many sources, no key) timed out on the first try. Tenor needs a Google key. A GIF made by
+ffmpeg from the text needs no network, but it is not a GIF that a person expects.

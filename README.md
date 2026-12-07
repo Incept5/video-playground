@@ -228,6 +228,7 @@ data/         not in Git: cache/ (the results of nodes), runs/ (the records and 
   (`CHANGELOG.md`, `DECISIONS.md`) apply to it there.
 - It does not delete old results. `data/` grows; delete `data/cache` to start again (the runs then show results
   that are not on disk).
+- It does not run a graph with a necessary input that has no link. The input is red, and a bar lists what is missing.
 - It does not commit a node that Claude wrote. Keep puts the file in `nodes/`; you read it and commit it.
 - It listens on 127.0.0.1 only, and it has no accounts. Do not open its port to a network.
 - A node runs its command with your permissions. A graph from a different person can run any command (the node
