@@ -11,7 +11,7 @@
 
 A caption that did not change keeps its take: its nodes come from the cache.
 """
-import json, os, re, shutil, subprocess, time
+import hashlib, json, os, re, shutil, subprocess, time
 
 from . import engine as E
 
@@ -77,7 +77,7 @@ def take(rec, k):
     # a new take replaces the file in the cache (same key), so keep a copy of each take to choose from
     os.makedirs(os.path.join(OUT, "takes"), exist_ok=True)
     copy = os.path.join(OUT, "takes", f"{k}-{rec['id']}.wav"); shutil.copyfile(s["outputs"]["audio"], copy)
-    return {"audio": copy, "seconds": s["outputs"]["seconds"], "wer": w["outputs"]["wer"],
+    return {"audio": copy, "sha": hashlib.sha1(open(copy, "rb").read()).hexdigest()[:16], "seconds": s["outputs"]["seconds"], "wer": w["outputs"]["wer"],
             "british": bool(a["outputs"]["info"].get("british")), "run": rec["id"]}
 
 
@@ -85,6 +85,37 @@ def better(a, b):
     if b is None: return a
     if a is None: return b
     return a if (a["british"], -a["wer"]) > (b["british"], -b["wer"]) else b
+
+
+WORDS = r'''
+import json, sys, mlx_whisper
+jobs = json.load(open(sys.argv[1])); out = {}
+for k, path in jobs.items():
+    r = mlx_whisper.transcribe(path, path_or_hf_repo="mlx-community/whisper-large-v3-turbo", word_timestamps=True)
+    out[k] = [[w["word"].strip(), round(w["start"], 2)] for seg in r["segments"] for w in seg.get("words", [])]
+json.dump(out, open(sys.argv[2], "w"))
+'''
+
+
+def word_times(index, best, keys, texts):
+    """The start of each word in each clip, from Whisper, so that the guide starts a move on a word (cues in learn.js).
+    A clip that did not change keeps its times."""
+    old = {}
+    try: old = json.load(open(os.path.join(OUT, "index.json")))["clips"]
+    except (OSError, ValueError, KeyError): pass
+    jobs = {}
+    for k in keys:
+        if k not in index: continue
+        if old.get(k, {}).get("sha") == index[k]["sha"] and old[k].get("words"): index[k]["words"] = old[k]["words"]   # the same take
+        else: jobs[k] = best[k]["audio"]
+    if not jobs: return
+    py = os.path.join(os.path.expanduser(os.environ.get("ACADEMY_ROOT", "~/dev/i5-ai-academy")), ".venv-tts", "bin", "python")
+    src, jf, of = os.path.join(OUT, "words.py"), os.path.join(OUT, "words-jobs.json"), os.path.join(OUT, "words-out.json")
+    open(src, "w").write(WORDS); json.dump(jobs, open(jf, "w"))
+    print(f"word times of {len(jobs)} clips", flush=True)
+    subprocess.run([py, src, jf, of], check=True, env={**os.environ, "HF_HUB_DISABLE_XET": "1"})
+    for k, ws in json.load(open(of)).items(): index[k]["words"] = ws
+    for f in (src, jf, of): os.remove(f)
 
 
 def wait(runs):
@@ -122,11 +153,12 @@ def main(model="qwen3-tts-1.7b", tries=3, only=0):
         f = os.path.join(OUT, f"{k}.m4a")
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", b["audio"], "-af", "loudnorm=I=-18:TP=-1.5:LRA=11",
                         "-ar", "24000", "-ac", "1", "-c:a", "aac", "-b:a", "64k", f], check=True)
-        index[k] = {"file": f"{k}.m4a", "text": t, "seconds": b["seconds"], "wer": b["wer"], "british": b["british"], "run": b["run"]}
+        index[k] = {"file": f"{k}.m4a", "text": t, "seconds": b["seconds"], "wer": b["wer"], "british": b["british"], "run": b["run"], "sha": b["sha"]}
         flag = "" if b["wer"] <= TOL and b["british"] else "   <- kept, but did not pass"
         print(f"  {k}  {b['seconds']:5.1f} s  WER {b['wer']:.3f}  {'British' if b['british'] else 'NOT British'}  {t[:60]}{flag}")
     for f in ([] if only else os.listdir(OUT)):   # the takes of captions that are no longer in the guide
         if f.endswith(".m4a") and f[:-4] not in index: os.remove(os.path.join(OUT, f))
+    word_times(index, best, keys, texts)
     if not only: shutil.rmtree(os.path.join(OUT, "takes"), ignore_errors=True)
     json.dump({"model": model, "made": time.strftime("%Y-%m-%d %H:%M"), "clips": index}, open(os.path.join(OUT, "index.json"), "w"), indent=1)
     print(f"{len(index)} clips in {os.path.relpath(OUT, ROOT)}; {sum(1 for v in index.values() if v['wer'] <= TOL and v['british'])} pass the checks")

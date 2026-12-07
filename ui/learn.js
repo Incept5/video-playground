@@ -49,21 +49,60 @@ const readMs = text => 1400 + text.split(/\s+/).length * 330;
 const VO = { clips: {}, on: localStorage.getItem("learnVoice") !== "off", audio: new Audio() };
 VO.audio.preservesPitch = true;
 function clipKey(text) { let h = 0x811c9dc5; for (const ch of text) h = Math.imul(h ^ ch.codePointAt(0), 0x01000193) >>> 0; return h.toString(16).padStart(8, "0"); }
-async function voice(text) {   // play the clip of a caption; true when it was played to its end
+// A cue starts a move when the voice says a word: [word, function]. The time of each word comes from Whisper
+// (words in index.json). With no voice, or a word that Whisper wrote differently, the time is the place of the word
+// in the caption. The cues of 1 caption are in the order of the words.
+const US_UK = { gray: "grey", color: "colour", colors: "colours" };
+const norm = w => { w = w.toLowerCase().replace(/[^a-z0-9]/g, ""); return US_UK[w] || w; };
+function cueList(text, cues, clip, seconds) {
+  const ws = (clip?.words || []).map(([w, t]) => [norm(w), t]), toks = text.split(/\s+/).map(norm);
+  let i = 0, j0 = 0;
+  return cues.map(([word, fn]) => {
+    const target = norm(word); let t = null;
+    for (let j = i; j < ws.length; j++) if (ws[j][0] === target) { t = ws[j][1]; i = j + 1; break; }
+    if (t == null) { let k = toks.indexOf(target, j0); if (k < 0) k = j0; j0 = k + 1; t = k / Math.max(1, toks.length) * seconds; }
+    return { t, fn, done: false };
+  });
+}
+function fire(list, now) {
+  for (const c of list) if (!c.done && now >= c.t) {
+    c.done = true;
+    try { const r = c.fn(); if (r && r.catch) r.catch(e => { if (!(e instanceof Cancel)) console.error(e); }); } catch (e) { console.error(e); }
+  }
+}
+async function voice(text, cues = []) {   // play the clip of a caption; true when it was played to its end
   const c = VO.on && VO.clips[clipKey(text)]; if (!c) return false;
-  const a = VO.audio, my = P.token;
+  const a = VO.audio, my = P.token, list = cueList(text, cues, c, c.seconds);
   a.src = "/narration/" + c.file; a.playbackRate = Math.min(4, P.speed);
   try { if (P.playing) await a.play(); } catch { return false; }
   while (!a.ended && !a.error) {
     await new Promise(r => setTimeout(r, 40));
     if (my !== P.token) { a.pause(); throw new Cancel(); }
+    fire(list, a.currentTime);
     if (!VO.on) { a.pause(); return true; }
     if (!P.playing && !a.paused) a.pause();
     if (P.playing && a.paused && !a.ended) await a.play().catch(() => {});   // not after the end: play() starts it again
   }
+  fire(list, Infinity);
   return !a.error;
 }
-async function say(text, extra = 0) { cap.textContent = text; return (await voice(text)) ? wait(450 + extra) : wait(readMs(text) + extra); }
+async function silent(text, cues) {   // no voice: the cues over the time to read the caption
+  const ms = readMs(text), list = cueList(text, cues, null, (ms - 1200) / 1000), my = P.token; let t = 0;
+  while (t < ms) {
+    await new Promise(r => setTimeout(r, 40));
+    if (my !== P.token) throw new Cancel();
+    if (P.playing) t += 40 * P.speed;
+    fire(list, t / 1000);
+  }
+  fire(list, Infinity);
+}
+// say(text), say(text, extra ms), say(text, cues), say(text, cues, extra ms)
+async function say(text, a, b) {
+  const cues = Array.isArray(a) ? a : [], extra = typeof a === "number" ? a : (b || 0);
+  cap.textContent = text;
+  if (await voice(text, cues)) return wait(450 + extra);
+  await silent(text, cues); return wait(extra);
+}
 const both = (...ps) => Promise.all(ps);
 const lerp = (a, b, t) => a + (b - a) * t;
 
@@ -95,12 +134,15 @@ async function showEach(keys, ms = 450) { for (const k of keys) { show(k); await
 function status(key, st) { const el = N[key]; el.className = el.className.replace(/\bst-\w+/g, "").trim(); if (st) el.classList.add("st-" + st); }
 function setSum(key, lines) { N[key].querySelector(".summary").replaceChildren(...lines.map(s => h("div", {}, s))); }
 
-function pos(el) {   // the centre of an element, in the coordinates of the stage
-  let x = el.offsetWidth / 2, y = el.offsetHeight / 2, e = el;
-  while (e && e !== stage) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; }
-  return [x, y];
+// The place of an element in the coordinates of the stage, measured on the screen: right also for a node that is
+// drawn larger (transform: scale).
+function box(el) {
+  const s = stage.getBoundingClientRect(), r = el.getBoundingClientRect(), k = s.width / W;
+  return { x: (r.left - s.left) / k, y: (r.top - s.top) / k, w: r.width / k, h: r.height / k };
 }
-function box(el) { let x = 0, y = 0, e = el; while (e && e !== stage) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; } return { x, y, w: el.offsetWidth, h: el.offsetHeight }; }
+function pos(el) { const b = box(el); return [b.x + b.w / 2, b.y + b.h / 2]; }
+function flash(el, pad = 4, ms = 1600) { const r = ring(el, pad); setTimeout(() => fadeOut(r), ms / P.speed); return r; }
+const row = (key, side, name) => N[key].querySelector(`.port.${side}[data-port="${name}"]`);
 const port = (key, side, name) => N[key].querySelector(`.port.${side}[data-port="${name}"] i`);
 const curve = (a, b) => { const dx = Math.max(40, Math.abs(b[0] - a[0]) / 2); return `M${a[0]},${a[1]} C${a[0] + dx},${a[1]} ${b[0] - dx},${b[1]} ${b[0]},${b[1]}`; };
 
@@ -208,36 +250,43 @@ const CH = [
   } },
 
   { title: "A node", run: async () => {
-    node("sp", { x: 330, y: 170, id: "n4", title: "Speak", cat: "voice", ins: [["text", "TEXT"], ["ref_audio", "AUDIO", 1], ["ref_text", "TEXT", 1]], outs: [["audio", "AUDIO"], ["seconds", "NUMBER"]], sum: ["model: Qwen3-TTS 1.7B"] });
+    node("sp", { x: 300, y: 150, id: "n4", title: "Speak", cat: "voice", ins: [["text", "TEXT"], ["ref_audio", "AUDIO", 1], ["ref_text", "TEXT", 1]], outs: [["audio", "AUDIO"], ["seconds", "NUMBER"]], sum: ["model: Qwen3-TTS 1.7B"] });
     N.sp.style.transform = "scale(1.35)"; N.sp.style.transformOrigin = "0 0";
-    show("sp"); await say("This is 1 node: Speak. It turns a text into a voice.");
-    let r = ring(N.sp.querySelector(".ins"), 10), p = pill(80, 190, "inputs: what the node needs", "soft");
-    await say("The dots on the left are the inputs. The node gets its data there, from the nodes before it.");
-    const o = pill(80, 228, "grey name = optional", "soft");
-    await say("An input with a grey name is optional. The node works without it.");
+    const big = N.sp;
+    await say("This is 1 node: Speak. It turns a text into a voice.",
+      [["this", () => show("sp")], ["text", () => flash(row("sp", "in", "text"), 3)], ["voice", () => flash(row("sp", "out", "audio"), 3)]]);
+    let r, p, o;
+    await say("The dots on the left are the inputs. The node gets its data there, from the nodes before it.",
+      [["dots", () => { r = ring(big.querySelector(".ins"), 8); }], ["inputs", () => { p = pill(40, 200, "inputs: what the node needs", "soft"); }]]);
+    await say("An input with a grey name is optional. The node works without it.",
+      [["grey", () => { fadeOut(r); r = [ring(row("sp", "in", "ref_audio"), 3), ring(row("sp", "in", "ref_text"), 3)]; o = pill(40, 240, "grey name = optional", "soft"); }]]);
     fadeOut(r, p, o);
-    r = ring(N.sp.querySelector(".outs"), 10); p = pill(640, 190, "outputs: what the node gives", "soft");
-    await say("The dots on the right are the outputs. The node gives its results there, to the nodes after it.");
+    await say("The dots on the right are the outputs. The node gives its results there, to the nodes after it.",
+      [["dots", () => { r = ring(big.querySelector(".outs"), 8); }], ["outputs", () => { p = pill(610, 190, "outputs: what the node gives", "soft"); }]]);
     fadeOut(r, p);
-    const lg = el("", "left:640px;top:280px;width:290px", "legend-box");
-    lg.append(...[["TEXT", "text: words"], ["AUDIO", "audio: a sound file"], ["VIDEO", "video: an mp4"], ["IMAGE", "image: a picture"], ["NUMBER", "number: a length, a score"], ["JSON", "json: a report"], ["WORKSPACE", "workspace: a copy of the academy"]]
-      .map(([t, d]) => h("div", {}, h("i", { class: "tdot", style: `--pc:${TC(t)}` }), d)));
-    await say("The colour of a dot is the type of the data. Green is audio, grey is text, red is video. Only the same colours link.", 800);
+    const lg = el("", "left:610px;top:250px;width:300px", "legend-box");
+    const add = (t, d) => { const e = h("div", { style: "opacity:0;transition:opacity .35s" }, h("i", { class: "tdot", style: `--pc:${TC(t)}` }), d); lg.append(e); requestAnimationFrame(() => e.style.opacity = 1); };
+    await say("The colour of a dot is the type of the data. Green is audio, grey is text, red is video. Only the same colours link.",
+      [["green", () => { add("AUDIO", "audio: a sound file"); flash(row("sp", "out", "audio"), 3); }],
+       ["grey", () => { add("TEXT", "text: words"); flash(row("sp", "in", "text"), 3); }],
+       ["red", () => add("VIDEO", "video: an mp4")],
+       ["only", () => { add("IMAGE", "image: a picture"); add("NUMBER", "number: a length, a score"); add("JSON", "json: a report"); add("WORKSPACE", "workspace: a copy of the academy"); }]], 800);
     fadeOut(lg);
-    r = ring(N.sp.querySelector(".summary"), 6);
-    await say("Under the dots are the settings, for example the model. Click a node to see all of its settings.");
+    await say("Under the dots are the settings, for example the model. Click a node to see all of its settings.",
+      [["settings", () => { r = ring(big.querySelector(".summary"), 6); }]]);
     fadeOut(r);
-    const sl = el("", "left:620px;top:300px;width:300px", "legend-box");
-    sl.append(...[["start", "start: gives the first data, needs no input"], ["step", "step: changes the data, gives it on"], ["check", "check: gives a score or a report"], ["result", "result: a video or a picture to look at"]]
-      .map(([k, d]) => h("div", {}, h("span", { class: `stage st-${k}` }, k), d)));
-    await say("Each node also has a tag. The tag says where the node goes in a pipeline: start, step, check or result.", 600);
+    const sl = el("", "left:610px;top:250px;width:310px", "legend-box");
+    const tag = (k, d) => { const e = h("div", { style: "opacity:0;transition:opacity .35s" }, h("span", { class: `stage st-${k}` }, k), d); sl.append(e); requestAnimationFrame(() => e.style.opacity = 1); };
+    await say("Each node also has a tag. The tag says where the node goes in a pipeline: start, step, check or result.",
+      [["start", () => tag("start", "gives the first data, needs no input")], ["step", () => tag("step", "changes the data, gives it on")],
+       ["check", () => tag("check", "gives a score or a report")], ["result", () => tag("result", "a video or a picture to look at")]], 600);
     fadeOut(sl);
-    const dl = el("", "left:60px;top:330px;width:250px", "legend-box");
-    dl.append(...[["var(--line)", "not run"], ["var(--run)", "running"], ["var(--ok)", "done"], ["var(--cached)", "from the cache"], ["var(--danger)", "failed"]].map(([c, d]) => h("div", {}, h("i", { class: "tdot", style: `--pc:${c}` }), d)));
-    r = ring(N.sp.querySelector(".dot"), 6);
-    await both(say("The dot in the title is the status of the node: grey, blue when it runs, green when it is done."),
-      (async () => { for (const s of ["running", "ok", "cached", "failed", ""]) { status("sp", s); await wait(900); } })());
-    fadeOut(r, dl);
+    const dl = el("", "left:40px;top:330px;width:240px", "legend-box");
+    const st = (c, d, s) => { status("sp", s); const e = h("div", { style: "opacity:0;transition:opacity .35s" }, h("i", { class: "tdot", style: `--pc:${c}` }), d); dl.append(e); requestAnimationFrame(() => e.style.opacity = 1); };
+    await say("The dot in the title is the status of the node: grey before a run, blue when it runs, green when it is done, purple from the cache, and red when it failed.",
+      [["dot", () => { r = ring(big.querySelector(".dot"), 6); }], ["grey", () => st("var(--line)", "not run", "")], ["blue", () => st("var(--run)", "running", "running")],
+       ["green", () => st("var(--ok)", "done", "ok")], ["purple", () => st("var(--cached)", "from the cache", "cached")], ["red", () => st("var(--danger)", "failed", "failed")]], 600);
+    fadeOut(r, dl); status("sp", "");
   } },
 
   { title: "Links and types", run: async () => {

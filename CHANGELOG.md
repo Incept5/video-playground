@@ -4,6 +4,13 @@ Newest first. Each entry says what changed, why, and where it is visible. The de
 
 ## 2026-12-07
 
+- **ui** The animation of chapter 2 of the guide follows the voice. Why: Sasha found chapter 2 not in sync. 3 causes:
+  the rings were measured without the scale of the large node, so they missed the inputs, the outputs and the
+  settings; the status dot changed on a timer of 0.9 seconds, not on the words; the lists of types and tags appeared
+  before the voice named them. Now `narrate` stores the time of each word of each clip (Whisper), a move starts on its
+  word (cues of `say()`), and positions are measured on the screen. The caption of the status names all 5 colours.
+  Tested in headless Chrome: each of the 23 moves of chapter 2 starts within 0.04 seconds of its word, and each ring
+  is on the part that the voice names.
 - **ui**, **engine**, **nodes**, **graphs** The animated guide has a voice: the voice of the academy pipeline (D7). Why:
   Sasha asked for the whole animation to be narrated with the usual voice. New: `python3 -m playground narrate`
   (`playground/narrate.py`) writes and runs `graphs/learn-narration.json` (Text, Speak with Qwen3-TTS 1.7B, Transcribe,

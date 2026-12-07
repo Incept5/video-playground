@@ -25,7 +25,9 @@ python3 -m playground narrate        # about 15 seconds for each new caption; a 
 
 It writes `graphs/learn-narration.json` (for each caption: Text, Speak, Transcribe, Word error, Accent), runs it, makes
 a take again if its word error is above 0.06 or it is not British (up to 3 takes, as the academy does), and writes the
-clips to `data/narration/`. Run it again after a change to a caption in `ui/learn.js`. With no clips, the guide shows
+clips to `data/narration/`, with the time of each word (from Whisper). In `ui/learn.js`, a move of the animation
+starts on a word: `say("Green is audio, grey is text.", [["green", () => ...], ["grey", () => ...]])`. Run it again
+after a change to a caption in `ui/learn.js`. With no clips, the guide shows
 the captions with no sound.
 
 It needs Python 3.10 or later and ffmpeg. The playground itself uses only the Python standard library: there is

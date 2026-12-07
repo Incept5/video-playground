@@ -650,18 +650,18 @@
    "params": {}
   },
   {
-   "id": "t2c98efbc",
+   "id": "tc579d212",
    "type": "core.Text",
    "pos": [
     40,
     2990
    ],
    "params": {
-    "text": "The dot in the title is the status of the node: grey, blue when it runs, green when it is done."
+    "text": "The dot in the title is the status of the node: grey before a run, blue when it runs, green when it is done, purple from the cache, and red when it failed."
    }
   },
   {
-   "id": "s2c98efbc",
+   "id": "sc579d212",
    "type": "voice.Speak",
    "pos": [
     380,
@@ -672,7 +672,7 @@
    }
   },
   {
-   "id": "r2c98efbc",
+   "id": "rc579d212",
    "type": "voice.Transcribe",
    "pos": [
     720,
@@ -681,7 +681,7 @@
    "params": {}
   },
   {
-   "id": "w2c98efbc",
+   "id": "wc579d212",
    "type": "voice.WordError",
    "pos": [
     1060,
@@ -690,7 +690,7 @@
    "params": {}
   },
   {
-   "id": "a2c98efbc",
+   "id": "ac579d212",
    "type": "voice.Accent",
    "pos": [
     1060,
@@ -3998,51 +3998,51 @@
   },
   {
    "from": [
-    "t2c98efbc",
+    "tc579d212",
     "text"
    ],
    "to": [
-    "s2c98efbc",
+    "sc579d212",
     "text"
    ]
   },
   {
    "from": [
-    "s2c98efbc",
+    "sc579d212",
     "audio"
    ],
    "to": [
-    "r2c98efbc",
+    "rc579d212",
     "audio"
    ]
   },
   {
    "from": [
-    "r2c98efbc",
+    "rc579d212",
     "text"
    ],
    "to": [
-    "w2c98efbc",
+    "wc579d212",
     "heard"
    ]
   },
   {
    "from": [
-    "t2c98efbc",
+    "tc579d212",
     "text"
    ],
    "to": [
-    "w2c98efbc",
+    "wc579d212",
     "script"
    ]
   },
   {
    "from": [
-    "s2c98efbc",
+    "sc579d212",
     "audio"
    ],
    "to": [
-    "a2c98efbc",
+    "ac579d212",
     "audio"
    ]
   },
