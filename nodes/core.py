@@ -2,6 +2,7 @@
 import json, os
 
 from playground.node import Input, Node, Param
+import _adapters as AD
 
 
 class Text(Node):
@@ -60,3 +61,19 @@ class Shell(Node):
         _, out = ctx.sh(["/bin/zsh", "-c", command], env={"A": fix(a), "B": fix(b), "OUT": ctx.dir})
         f = ctx.path(output_file) if output_file else ""
         return {"file": f if f and os.path.exists(f) else None, "text": out}
+
+
+class Ask(Node):
+    category = "core"
+    title = "Ask a writer"
+    doc = "Ask a writer model of the list of models 1 question, and get its answer. It costs money for each run."
+    inputs = {"text": Input("TEXT", optional=True, doc="If linked, it is added after the prompt.")}
+    outputs = {"text": "TEXT", "info": "JSON"}
+    params = {"model": Param("model", "claude-haiku-5-5", role="writer"),
+              "prompt": Param("text", "", multiline=True)}
+
+    def run(self, ctx, model, prompt, text=None):
+        q = prompt + (("\n\n" + text) if text else "")
+        if not q.strip(): raise RuntimeError("give a prompt")
+        answer, info = AD.ask(ctx, model, q)
+        return {"text": answer, "info": {"model": model["id"], **info}}

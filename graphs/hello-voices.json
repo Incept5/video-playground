@@ -5,11 +5,11 @@
    "id": "n0",
    "type": "core.Note",
    "params": {
-    "text": "A first test, and a compare of 2 voices on 1 line. macOS say takes 1 second. The MLX voice copies the academy clip (Qwen3-TTS, about 30 seconds). Whisper hears each take back, and Word error compares the words with the script. Click a node to listen."
+    "text": "A first test: 1 line, spoken by 2 voices from the list of models. The free macOS voice takes 1 second; Qwen3-TTS copies the academy voice in about 10 seconds. Whisper hears each take back, and Word error compares the words with the script (0 is perfect). Click a node to listen. To try a different voice, click a Speak node and pick one in 'model'."
    },
    "pos": [
     40,
-    -150
+    -200
    ]
   },
   {
@@ -25,10 +25,14 @@
   },
   {
    "id": "n2",
-   "type": "voice.MacSay",
+   "type": "voice.Speak",
    "params": {
-    "voice": "Daniel",
-    "rate": 175
+    "model": "macos-daniel",
+    "use_clip_words": false,
+    "voice": "",
+    "lang_code": "",
+    "rate": 0,
+    "extra": ""
    },
    "pos": [
     360,
@@ -36,24 +40,15 @@
    ]
   },
   {
-   "id": "n3",
-   "type": "media.LoadFile",
-   "params": {
-    "path": "~/dev/i5-ai-academy/voice/samples/drama3-voice1.wav"
-   },
-   "pos": [
-    40,
-    260
-   ]
-  },
-  {
    "id": "n4",
-   "type": "voice.MlxTTS",
+   "type": "voice.Speak",
    "params": {
-    "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
-    "lang_code": "en",
+    "model": "qwen3-tts-1.7b",
+    "use_clip_words": false,
     "voice": "",
-    "extra": "{}"
+    "lang_code": "",
+    "rate": 0,
+    "extra": ""
    },
    "pos": [
     360,
@@ -64,7 +59,7 @@
    "id": "n5",
    "type": "voice.Transcribe",
    "params": {
-    "model": "mlx-community/whisper-large-v3-turbo"
+    "model": "whisper-large-v3-turbo"
    },
    "pos": [
     680,
@@ -84,7 +79,7 @@
    "id": "n7",
    "type": "voice.Transcribe",
    "params": {
-    "model": "mlx-community/whisper-large-v3-turbo"
+    "model": "whisper-large-v3-turbo"
    },
    "pos": [
     680,
@@ -120,16 +115,6 @@
    "to": [
     "n4",
     "text"
-   ]
-  },
-  {
-   "from": [
-    "n3",
-    "file"
-   ],
-   "to": [
-    "n4",
-    "ref_audio"
    ]
   },
   {

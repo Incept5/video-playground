@@ -11,17 +11,42 @@
   GET  /api/text?path=            a text file that a node made (JSON, a report)
   POST /api/reveal                {path} -> show the file in the Finder
   GET  /files/<path>              a file under data/, with byte ranges so that a video can seek
+  GET  /api/models                the list of models, the roles and the adapters
+  PUT  /api/models/<id>           {entry, scope: team|local} add or change 1 model
+  POST /api/models/<id>/enabled   {enabled}
+  DELETE /api/models/<id>?scope=  remove 1 model from 1 file
+  POST /api/models/<id>/test      run a small graph that uses the model -> {runs: [id]}
 """
 import json, mimetypes, os, re, subprocess, sys, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import engine as E, node as N
+from . import engine as E, models as M, node as N
 
 UI = os.path.join(E.ROOT, "ui")
 GRAPHS = os.path.join(E.ROOT, "graphs")
 PACKS = [os.path.join(E.ROOT, "nodes")] + [p for p in os.environ.get("PLAYGROUND_NODES", "").split(os.pathsep) if p]
 NAME = re.compile(r"^[A-Za-z0-9_.-]{1,80}$")
 RUNNER = None
+SAMPLE_LINE = "This is a short test of the voice for the academy videos."
+
+
+def test_graph(e):
+    """A small graph that makes the model do 1 job, so that the Models page can show the result."""
+    clip = "~/dev/i5-ai-academy/voice/samples/drama3-voice1.wav"
+    n = lambda i, t, p, x: {"id": i, "type": t, "params": p, "pos": [x, 0]}
+    L = lambda a, b: {"from": a.split("."), "to": b.split(".")}
+    if e["role"] == "voice":
+        return {"name": f"test {e['id']}", "nodes": [n("text", "core.Text", {"text": SAMPLE_LINE}, 0), n("test", "voice.Speak", {"model": e["id"]}, 300),
+                n("heard", "voice.Transcribe", {}, 600), n("score", "voice.WordError", {}, 900)],
+                "links": [L("text.text", "test.text"), L("test.audio", "heard.audio"), L("heard.text", "score.heard"), L("text.text", "score.script")]}
+    if e["role"] == "transcriber":
+        return {"name": f"test {e['id']}", "nodes": [n("clip", "media.LoadFile", {"path": clip}, 0), n("words", "media.LoadFile", {"path": clip[:-4] + ".txt"}, 0),
+                n("script", "core.ReadText", {}, 300), n("test", "voice.Transcribe", {"model": e["id"]}, 300), n("score", "voice.WordError", {}, 600)],
+                "links": [L("clip.file", "test.audio"), L("words.file", "script.file"), L("test.text", "score.heard"), L("script.text", "score.script")]}
+    if e["role"] == "accent":
+        return {"name": f"test {e['id']}", "nodes": [n("clip", "media.LoadFile", {"path": clip}, 0), n("test", "voice.Accent", {"model": e["id"]}, 300)],
+                "links": [L("clip.file", "test.audio")]}
+    return {"name": f"test {e['id']}", "nodes": [n("test", "core.Ask", {"model": e["id"], "prompt": "In 1 sentence: what is a token in a language model?"}, 0)], "links": []}
 
 
 def inside(path, root):
@@ -47,7 +72,7 @@ class H(BaseHTTPRequestHandler):
         """
         mine = {f"127.0.0.1:{self.port}", f"localhost:{self.port}"}
         if self.headers.get("Host") not in mine: return False
-        if self.command in ("POST", "PUT"):
+        if self.command in ("POST", "PUT", "DELETE"):
             if self.headers.get("X-Playground") != "1": return False
             o = self.headers.get("Origin")
             if o and o.split("://", 1)[-1] not in mine: return False
@@ -121,6 +146,8 @@ class H(BaseHTTPRequestHandler):
                 if not NAME.match(name): return self.err(400, "a graph name has letters, digits, - _ and . only")
                 f = os.path.join(GRAPHS, name + ".json")
                 return self.send_file(f) if os.path.exists(f) else self.err(404, "no such graph")
+            if p == "/api/models":
+                return self.send(200, {"models": M.all_entries(), "roles": M.ROLES, "adapters": M.ADAPTERS})
             if p == "/api/runs": return self.send(200, E.list_runs())
             if m := re.match(r"^/api/runs/([\w-]+)$", p):
                 try: return self.send(200, E.load_run(m.group(1)))
@@ -151,6 +178,18 @@ class H(BaseHTTPRequestHandler):
             g = self.body(); g["name"] = name
             E.write_json(os.path.join(GRAPHS, name + ".json"), g)
             return self.send(200, {"saved": name})
+        if m := re.match(r"^/api/models/([^/]+)$", p):
+            b = self.body(); e = b.get("entry", {}); e["id"] = urllib.parse.unquote(m.group(1))
+            try: M.save(e, "local" if b.get("scope") == "local" else "team")
+            except ValueError as x: return self.err(400, str(x))
+            return self.send(200, {"saved": e["id"]})
+        return self.err(404, "no such route")
+
+    def do_DELETE(self):
+        if not self.trusted(): return self.err(403, "only the page of the playground can use this server")
+        u = urllib.parse.urlparse(self.path); q = urllib.parse.parse_qs(u.query)
+        if m := re.match(r"^/api/models/([^/]+)$", u.path):
+            M.remove(urllib.parse.unquote(m.group(1)), q.get("scope", ["team"])[0]); return self.send(200, {"removed": True})
         return self.err(404, "no such route")
 
     def do_POST(self):
@@ -165,6 +204,16 @@ class H(BaseHTTPRequestHandler):
                 errs = E.validate(g) if not b.get("targets") else []
                 if errs: return self.send(400, {"error": "the graph is not valid", "errors": errs})
                 runs = RUNNER.submit(g, b.get("name", g.get("name", "")), b.get("targets"), b.get("fresh"), b.get("sweep"))
+                return self.send(200, {"runs": [r.id for r in runs]})
+            if m := re.match(r"^/api/models/([^/]+)/enabled$", p):
+                M.set_enabled(urllib.parse.unquote(m.group(1)), bool(self.body().get("enabled"))); return self.send(200, {"ok": True})
+            if m := re.match(r"^/api/models/([^/]+)/test$", p):
+                e = M.get(urllib.parse.unquote(m.group(1)))
+                if not e: return self.err(404, "no such model")
+                if not e["enabled"]: return self.err(400, "the model is turned off: turn it on to test it")
+                g = test_graph(e); errs = E.validate(g)
+                if errs: return self.send(400, {"error": "the test graph is not valid", "errors": errs})
+                runs = RUNNER.submit(g, g["name"], ["test"] + [x["id"] for x in g["nodes"] if x["id"] == "score"], ["test"])
                 return self.send(200, {"runs": [r.id for r in runs]})
             if m := re.match(r"^/api/runs/([\w-]+)/stop$", p):
                 return self.send(200, {"stopped": RUNNER.stop(m.group(1))})

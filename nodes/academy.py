@@ -20,7 +20,6 @@ import _academy as A
 SKIP_NAMES = {".git", "node_modules", "__pycache__", ".DS_Store"}
 SKIP_PATHS = {"build/series/out", "build/series/dist", "site/videos", "prototype/ask/media", "prototype/learner/demo"}
 META = ".playground.json"
-MODELS = ["claude-fable-5-2", "claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"]
 
 
 def skip(rel, name):
@@ -177,7 +176,7 @@ class Write(Step):
            "check until it passes. It costs money and up to 50 minutes. With 'again' off, a topic with a script keeps it.")
     inputs = {"workspace": Input("WORKSPACE")}
     outputs = {"workspace": "WORKSPACE", "script": "TEXT"}
-    params = {"model": Param("text", MODELS[0], choices=MODELS, suggest=True, doc="TOPIC_MODEL: the model of the writers."),
+    params = {"model": Param("model", "claude-fable-5-2", role="writer", adapters=["claude-cli"], doc="TOPIC_MODEL: the model of the writers. The academy writers use the tools of claude -p, so only Claude models."),
               "again": Param("bool", False, doc="--force: write the topic from nothing."),
               "path_to": Param("text", "llm", doc="TOPIC_PATH.")}
 
@@ -185,7 +184,7 @@ class Write(Step):
         ws, m, video = self.begin(ctx, workspace)
         if not is_topic(video): raise RuntimeError(f"{video} is not a topic. A video of a different type is written in a session (the skill episode-video)")
         self.kit(ctx, ws, ["build/series/topics.py", "write", topic_id(video)] + (["--force"] if again else []), cwd=".",
-                 env={"TOPIC_MODEL": model, "TOPIC_PATH": path_to})
+                 env={"TOPIC_MODEL": model["model"], "TOPIC_PATH": path_to})
         return {"workspace": ws, "script": open(os.path.join(ws, "build/series", video, "script.py")).read()}
 
 
@@ -195,13 +194,13 @@ class Revise(Step):
     inputs = {"workspace": Input("WORKSPACE"), "reason": Input("TEXT", optional=True)}
     outputs = {"workspace": "WORKSPACE", "video": "VIDEO"}
     params = {"reason_text": Param("text", "", multiline=True, doc="What to change, and why. A linked text wins."),
-              "model": Param("text", MODELS[0], choices=MODELS, suggest=True)}
+              "model": Param("model", "claude-fable-5-2", role="writer", adapters=["claude-cli"])}
 
     def run(self, ctx, workspace, reason_text, model, reason=None):
         ws, m, video = self.begin(ctx, workspace)
         why = reason or reason_text
         if not why.strip(): raise RuntimeError("give a reason")
-        self.kit(ctx, ws, ["build/series/topics.py", "revise", topic_id(video), why], cwd=".", env={"TOPIC_MODEL": model})
+        self.kit(ctx, ws, ["build/series/topics.py", "revise", topic_id(video), why], cwd=".", env={"TOPIC_MODEL": model["model"]})
         return {"workspace": ws, "video": newest(os.path.join(out_dir(ws, video), "*.mp4"))}
 
 
@@ -231,7 +230,8 @@ class Voice(Step):
     inputs = {"workspace": Input("WORKSPACE"), "ref_audio": Input("AUDIO", optional=True, doc="REF_AUDIO: a different voice to copy."),
               "ref_text": Input("TEXT", optional=True, doc="The words of the clip; REF_TEMPO needs them.")}
     outputs = {"workspace": "WORKSPACE", "qc": "JSON"}
-    params = {"engine": Param("choice", "qwen3", choices=["qwen3", "drama3", "breeze"], doc="ENGINE. The academy rule (D72): qwen3 for narration."),
+    params = {"model": Param("model", "qwen3-tts-1.7b", role="voice", where="academy_engine",
+                             doc="The voice. The academy voice tool knows only the models with an academy engine (qwen3, drama3, breeze). The academy rule (D72): qwen3 for narration."),
               "beats": Param("text", "", doc="Only these beats, for example 'hook_00 how_02'. Empty: each beat."),
               "ref_tempo": Param("number", 0, step=0.05, doc="REF_TEMPO: the clip made this much faster, for a faster pace (D103). 0: off."),
               "faster": Param("number", 0, step=0.025, doc="FASTER: each take this much shorter than the take before (D103). 0: off."),
@@ -239,9 +239,11 @@ class Voice(Step):
               "temp": Param("number", 1.0, step=0.05, doc="TEMP (drama3 only)."),
               "accent": Param("bool", True, doc="ACCENT: make a take again if it is not British (D94).")}
 
-    def run(self, ctx, workspace, engine, beats, ref_tempo, faster, takes, temp, accent, ref_audio=None, ref_text=None):
+    def run(self, ctx, workspace, model, beats, ref_tempo, faster, takes, temp, accent, ref_audio=None, ref_text=None):
         ws, m, video = self.begin(ctx, workspace)
-        env = {"ENGINE": engine, "TEMP": temp, "ACCENT": "on" if accent else "off", "HF_HUB_DISABLE_XET": "1"}
+        env = {"ENGINE": model["academy_engine"], "TEMP": temp, "ACCENT": "on" if accent else "off", "HF_HUB_DISABLE_XET": "1"}
+        clip = os.path.expanduser(model.get("settings", {}).get("ref_audio", ""))
+        if not ref_audio and clip and os.path.exists(clip): ref_audio = clip     # the clip of the entry of the model
         if ref_audio:
             clip = ctx.path("ref.wav"); shutil.copy(ref_audio, clip); env["REF_AUDIO"] = clip
             if ref_text: open(clip + ".txt", "w").write(ref_text)

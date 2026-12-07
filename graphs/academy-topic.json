@@ -63,7 +63,7 @@
    "id": "n5",
    "type": "academy.Voice",
    "params": {
-    "engine": "qwen3",
+    "model": "qwen3-tts-1.7b",
     "beats": "",
     "ref_tempo": 0,
     "faster": 0,

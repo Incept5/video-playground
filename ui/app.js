@@ -109,8 +109,10 @@ function renderNodes() {
         h("header", {}, h("span", { class: "title" }, "Note"), h("span", { class: "nid" }, n.id)), h("div", { class: "note-text" }, n.params?.text || "")));
       continue;
     }
-    const summary = sp.params.filter(p => n.params?.[p.name] !== undefined && n.params[p.name] !== "" && !p.multiline)
-      .slice(0, 3).map(p => h("div", {}, `${p.name}: ${fmtVal(n.params[p.name])}`));
+    const mp = sp.params.find(p => p.kind === "model");
+    const feats = mp ? new Set(mp.choices.find(c => c.value === (n.params?.[mp.name] || mp.default))?.features || []) : null;
+    const summary = sp.params.filter(p => n.params?.[p.name] !== undefined && n.params[p.name] !== "" && !p.multiline && (!p.needs || (feats && feats.has(p.needs))))
+      .slice(0, 3).map(p => h("div", {}, `${p.name}: ${p.kind === "model" ? (p.choices.find(c => c.value === n.params[p.name])?.label || n.params[p.name]) : fmtVal(n.params[p.name])}`));
     const sweepKeys = Object.keys(S.graph.sweep || {}).filter(k => k.startsWith(n.id + "."));
     if (sweepKeys.length) summary.unshift(h("div", { style: "color:var(--warn)" }, `sweep: ${sweepKeys.map(k => k.split(".")[1]).join(", ")}`));
     const el = h("div", { class: `node cat-${sp.category} ${S.sel === n.id ? "selected" : ""} ${st ? "st-" + st.status : ""}`,
@@ -285,6 +287,14 @@ function paramField(n, p) {
   if (sweeping) {
     input = h("input", { type: "text", id, value: S.graph.sweep[key].map(String).join(", "), title: "The values, with commas between them: 1 run for each value",
       onchange: e => { S.graph.sweep[key] = e.target.value.split(",").map(s => s.trim()).filter(s => s !== "").map(s => coerce(p, s)); markDirty(); renderNodes(); } });
+  } else if (p.kind === "model") {
+    const cur = n.params[p.name] || p.default, known = p.choices.some(c => c.value === cur);
+    const sel = h("select", { id, onchange: e => { set(e.target.value); renderInspector(); } },
+      known ? null : h("option", { value: cur, selected: true }, `${cur} (not in the list, or turned off)`),
+      p.choices.map(c => h("option", { value: c.value, selected: c.value === cur }, c.label)));
+    const note = p.choices.find(c => c.value === cur)?.note;
+    input = h("div", {}, sel, note ? h("div", { class: "pdoc" }, note) : null,
+      h("button", { type: "button", class: "linkish", onclick: openModels }, `Models: add or change a ${p.role}`));
   } else if (p.kind === "bool") {
     input = h("div", { class: "check-row" }, h("input", { type: "checkbox", id, checked: !!n.params[p.name], onchange: e => set(e.target.checked) }), h("span", {}, n.params[p.name] ? "on" : "off"));
   } else if (p.kind === "choice" || (p.choices && !p.suggest)) {
@@ -339,7 +349,12 @@ function renderInspector() {
     h("button", { onclick: () => runGraph({ targets: [n.id], fresh: [n.id] }), title: "Run this node again with no cache: for a new take of a voice" }, "Run again, no cache"),
     h("button", { onclick: () => duplicateNode(n.id), title: "A copy with the same inputs (⌘D): a second branch to compare" }, "Duplicate"),
     h("button", { class: "danger", onclick: () => removeNode(n.id) }, "Delete")));
-  if (sp.params.length) { el.append(h("h3", {}, "Parameters")); for (const p of sp.params) el.append(paramField(n, p)); }
+  if (sp.params.length) {
+    el.append(h("h3", {}, "Parameters"));
+    const mp = sp.params.find(p => p.kind === "model");
+    const feats = mp ? new Set(mp.choices.find(c => c.value === (n.params[mp.name] || mp.default))?.features || []) : null;
+    for (const p of sp.params) if (!p.needs || (feats && feats.has(p.needs))) el.append(paramField(n, p));
+  }
   if (sp.inputs.length) el.append(h("h3", {}, "Inputs"), h("dl", { class: "kv" }, sp.inputs.flatMap(i => [h("dt", {}, i.name), h("dd", {}, `${i.type}${i.optional ? " (optional)" : ""}${i.doc ? " · " + i.doc : ""}`)])));
   const st = nodeStatus(n.id);
   if (!st) { if (S.run) el.append(h("h3", {}, "Result"), h("p", { class: "hint" }, "This node is not in the run that is shown.")); return; }
@@ -513,10 +528,116 @@ $("#btn-saveas").addEventListener("click", async () => { const n = await askName
 $("#btn-run").addEventListener("click", () => runGraph());
 $("#btn-stop").addEventListener("click", () => S.run && api(`/api/runs/${S.run.id}/stop`, { body: {} }).then(() => toast("Stop sent")));
 $("#btn-fit").addEventListener("click", fitView);
+$("#btn-models").addEventListener("click", openModels);
 $("#btn-runs").addEventListener("click", () => { const r = $("#runs"); r.hidden = !r.hidden; if (!r.hidden) refreshRuns().then(renderRuns); });
 $("#btn-runs-close").addEventListener("click", () => $("#runs").hidden = true);
 $("#btn-compare").addEventListener("click", compareRuns);
 $("#btn-reload").addEventListener("click", async () => { const r = await api("/api/nodes/reload", { body: {} }); await loadSpecs(); render(); toast(`${r.nodes} node types` + (r.errors.length ? `, ${r.errors.length} packs with an error` : "")); });
+
+// ------------------------------------------------------------------ the Models page
+
+const ROLE_TITLE = { writer: "Writers", voice: "Voices", transcriber: "Transcribers", accent: "Accent checks" };
+
+async function openModels() {
+  const d = await api("/api/models"), body = h("div");
+  const draw = () => {
+    body.textContent = "";
+    for (const role of Object.keys(d.roles)) {
+      const rows = d.models.filter(m => m.role === role);
+      body.append(h("h3", { class: "role-h" }, ROLE_TITLE[role] || role, h("span", { class: "hint" }, ` · ${d.roles[role]}`)));
+      const tb = h("tbody");
+      for (const m of rows) {
+        const result = h("td", { class: "test-cell" });
+        tb.append(h("tr", { class: m.enabled ? "" : "off" },
+          h("td", {}, h("strong", {}, m.label), h("div", { class: "path" }, m.id), m.note ? h("div", { class: "hint" }, m.note) : null),
+          h("td", {}, h("div", { class: "path" }, m.model), h("div", { class: "hint" }, m.adapter + (m.academy_engine ? ` · academy engine ${m.academy_engine}` : "")),
+            m.features.length ? h("div", { class: "hint" }, "can: " + m.features.join(", ")) : null),
+          h("td", {}, h("span", { class: "hint" }, m.source)),
+          h("td", {}, h("label", { class: "check-row" }, h("input", { type: "checkbox", checked: m.enabled, onchange: async e => {
+            await api(`/api/models/${encodeURIComponent(m.id)}/enabled`, { body: { enabled: e.target.checked } }); await refreshModels(); } }), "on")),
+          h("td", {}, h("div", { class: "btn-row" },
+            h("button", { disabled: !m.enabled, title: role === "writer" ? "Asks 1 short question: it costs a little money" : "Makes the model do 1 small job", onclick: () => testModel(m, result) }, "Test"),
+            h("button", { onclick: () => editModel(d, m) }, "Edit"))),
+          result));
+      }
+      body.append(h("table", { class: "models" }, h("thead", {}, h("tr", {}, ["Model", "Runs as", "From", "", "", "Test result"].map(x => h("th", {}, x)))), tb));
+    }
+  };
+  async function refreshModels() { Object.assign(d, await api("/api/models")); await loadSpecs(); render(); draw(); }
+  openModels.refresh = refreshModels;
+  draw();
+  openModal(h("div", {},
+    h("div", { class: "btn-row", style: "align-items:center" }, h("strong", {}, "Models"), h("span", { class: "hint" },
+      "The models that the nodes can use. A node lists only the models of its role that are on."), h("span", { class: "grow" }),
+      h("button", { class: "primary", onclick: () => editModel(d, null) }, "Add a model"), h("button", { onclick: closeModal }, "Close")),
+    h("p", { class: "hint" }, "Team models are in models.json, in Git. Your own models, and a team model that you turn off, are in models.local.json, which Git ignores."),
+    body), true);
+}
+
+async function testModel(m, cell) {
+  cell.textContent = "In the queue…";
+  try {
+    const r = await api(`/api/models/${encodeURIComponent(m.id)}/test`, { body: {} });
+    const id = r.runs[0];
+    for (;;) {
+      const run = await api("/api/runs/" + id), t = run.nodes.test, sc = run.nodes.score;
+      cell.textContent = "";
+      if (["queued", "running"].includes(run.status)) {
+        cell.append(h("span", { class: "badge running" }, t?.status === "running" ? "running (a first test can download the model)" : run.status));
+        await new Promise(r => setTimeout(r, 1000)); continue;
+      }
+      if (t?.status === "failed" || run.status === "failed") { cell.append(h("pre", { class: "err" }, (t?.error || run.error || "failed").slice(-800))); return; }
+      const o = t.outputs || {};
+      cell.append(h("div", {}, h("span", { class: "badge ok" }, `ok in ${t.seconds} s`)));
+      if (o.audio) cell.append(h("audio", { src: fileUrl(o.audio), controls: true, preload: "metadata" }));
+      if (o.text) cell.append(h("div", { class: "hint", style: "margin-top:4px" }, `“${o.text}”`));
+      if (o.info) cell.append(h("div", { class: "hint" }, o.info.british !== undefined ? `British: ${o.info.british ? "yes" : "no"} · ` + Object.entries(o.info.scores).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => `${k} ${v}`).join(", ")
+        : o.info.cost_usd !== undefined ? `cost $${o.info.cost_usd}` : ""));
+      if (sc?.outputs) cell.append(h("div", { class: "hint" }, `word error ${sc.outputs.wer} (${sc.outputs.wer <= 0.06 ? "passes" : "above 0.06"})`));
+      return;
+    }
+  } catch (e) { cell.textContent = e.message; }
+}
+
+function editModel(d, m) {
+  const isNew = !m, e = m ? JSON.parse(JSON.stringify(m)) : { id: "", role: "voice", adapter: "mlx-audio", model: "", label: "", features: [], settings: {}, note: "" };
+  const box = h("form", { class: "model-form" });
+  const err = h("p", { class: "err" });
+  const draw = () => {
+    box.textContent = "";
+    const adapters = Object.entries(d.adapters).filter(([, a]) => a.role === e.role);
+    if (!adapters.some(([k]) => k === e.adapter)) e.adapter = adapters[0]?.[0];
+    const feats = d.adapters[e.adapter]?.features || [];
+    const field = (label, inp, doc) => h("div", { class: "param" }, h("label", {}, h("span", {}, label)), inp, doc ? h("div", { class: "pdoc" }, doc) : null);
+    const text = (k, ph) => { const i = h("input", { type: "text", value: e[k] || "", placeholder: ph || "", oninput: ev => e[k] = ev.target.value }); return i; };
+    [h("h3", {}, isNew ? "Add a model" : `Edit ${m.label}`),
+      field("Role", h("select", { onchange: ev => { e.role = ev.target.value; draw(); } }, Object.keys(d.roles).map(r => h("option", { value: r, selected: r === e.role }, `${r}: ${d.roles[r]}`)))),
+      field("Runs as (adapter)", h("select", { onchange: ev => { e.adapter = ev.target.value; e.features = []; draw(); } }, adapters.map(([k]) => h("option", { value: k, selected: k === e.adapter }, k))), d.adapters[e.adapter]?.doc),
+      field("Model id", text("model", e.adapter === "claude-cli" ? "claude-sonnet-5-5" : "mlx-community/…"), e.adapter === "claude-cli" ? "A Claude model id." : e.adapter === "macos-say" ? "Type say." : "The Hugging Face id. The first test downloads it."),
+      field("Name in the lists", text("label", "a short name that says what it is")),
+      field("Id", isNew ? text("id", "lower-case, for example my-voice") : h("div", { class: "path" }, e.id), "Graphs and run records name the model by this id."),
+      feats.length ? field("What it can do", h("div", {}, feats.map(f => h("label", { class: "check-row" }, h("input", { type: "checkbox", checked: e.features.includes(f),
+        onchange: ev => { e.features = ev.target.checked ? [...e.features, f] : e.features.filter(x => x !== f); } }), f))),
+        "A node shows a setting only if the model can do it. copies_voice: copies a voice clip. uses_clip_words: also copies the pace of the clip, with its words. named_voices: has fixed voices.") : null,
+      field("Settings (JSON)", (() => { const t = h("textarea", { rows: 4, oninput: ev => { try { e.settings = JSON.parse(ev.target.value || "{}"); err.textContent = ""; } catch { err.textContent = "The settings are not valid JSON."; } } }); t.value = JSON.stringify(e.settings || {}, null, 1); return t; })(),
+        "The defaults that a node uses when its setting is empty: ref_audio (the clip to copy), voice, lang_code, rate."),
+      e.role === "voice" ? field("Academy engine", text("academy_engine", "qwen3, drama3 or breeze"), "Only for a model that the academy voice tool (gen_beats.py) knows. Then the academy Voice node can use it for a whole video.") : null,
+      field("Note", text("note", "licence, cost, what it is good for")),
+      field("Save in", h("select", { id: "scope" }, h("option", { value: "team", selected: m?.source !== "local" }, "models.json: the team list, in Git"), h("option", { value: "local", selected: m?.source === "local" }, "models.local.json: only on this Mac"))),
+      err,
+      h("div", { class: "btn-row" }, h("button", { class: "primary", type: "submit" }, "Save"), h("button", { type: "button", onclick: openModels }, "Cancel"),
+        !isNew ? h("button", { type: "button", class: "danger", onclick: async () => {
+          if (!await confirmBox(`Remove ${m.label} from ${m.source === "local" ? "models.local.json" : "models.json"}? A graph that uses it stops being valid.`)) return openModels();
+          await api(`/api/models/${encodeURIComponent(m.id)}?scope=${m.source === "local" ? "local" : "team"}`, { method: "DELETE" }); await loadSpecs(); render(); openModels(); } }, "Remove") : null)].forEach(x => x && box.append(x));
+  };
+  box.addEventListener("submit", async ev => {
+    ev.preventDefault();
+    if (!e.academy_engine) delete e.academy_engine;
+    try { await api(`/api/models/${encodeURIComponent(e.id)}`, { method: "PUT", body: { entry: e, scope: box.querySelector("#scope").value } }); await loadSpecs(); render(); openModels(); }
+    catch (x) { err.textContent = x.message; }
+  });
+  draw(); openModal(box, false);
+}
 
 // ------------------------------------------------------------------ small dialogs (no browser dialogs)
 

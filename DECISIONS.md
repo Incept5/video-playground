@@ -70,3 +70,24 @@ key: add 1 to `version`.
 
 **What lost.** A hash of the content of each output file would see a change that the key does not (a file changed
 by hand in the cache). It costs time on a workspace of 100 MB.
+
+## D5 · 2026-12-07 · A list of models that the person sets up, with adapters and features
+
+**Context.** Each node had a text box for its model, with names typed into the code. The academy Voice node could
+choose only `qwen3`, `drama3` or `breeze`. Sasha found the choices unclear, and asked for a set of models that the
+person configures, and a list to choose from, for the writer models and for the transcription too.
+
+**Decision.** 1 list of models, by role (writer, voice, transcriber, accent). An adapter (`nodes/_adapters.py`) calls
+each family of models; the adapter sets the role and the features that a model can have. A node lists only the
+models of its role that are on, and shows a setting only if the selected model has its feature. The node gets the
+whole entry, so a change to an entry changes the key. The Models page adds, changes, turns off and tests a model;
+a test runs a small graph (for a voice: speak 1 line, transcribe it, and give the word error). The list is in
+`models.json` (the team, in Git) and `models.local.json` (1 person, not in Git), as Sasha agreed.
+
+**Consequences.** To compare 2 models is to pick 2 items in a list, or to sweep `model`. A graph and a run record
+name a model by an id, and the record keeps the whole entry. The academy Voice node can use only the models with an
+`academy_engine`, because `gen_beats.py` knows only those: a voice for a whole video from any model needs a new node,
+"Voice each beat" (the next step of the plan). The writer of the academy nodes can only be a Claude model.
+
+**What lost.** A free text box accepts any model with no step on the Models page. A model of a new family needs code
+in 2 places (`ADAPTERS` and `_adapters.py`).

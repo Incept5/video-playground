@@ -148,3 +148,13 @@ pre { white-space: pre-wrap; word-break: break-word; font: 12px/1.45 ui-monospac
   #top { flex-wrap: wrap; }
   #runs { left: 0; right: 0; }
 }
+
+button.linkish { border: none; background: none; color: var(--accent); padding: 2px 0; font-size: 12px; }
+.role-h { font-size: 14px; margin: 18px 0 6px; }
+table.models { width: 100%; border-collapse: collapse; font-size: 12px; }
+table.models th, table.models td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.models th { color: var(--muted); font-weight: 600; }
+table.models tr.off td { opacity: .55; }
+table.models .test-cell { width: 300px; }
+table.models audio { width: 100%; margin-top: 4px; }
+.model-form { width: min(560px, 90vw); }

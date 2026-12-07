@@ -53,10 +53,48 @@ The runs execute 1 after the other: a voice or a render uses the whole machine.
 
 | Graph | What it shows | Time |
 |---|---|---|
-| `hello-voices` | 1 line spoken by macOS say and by Qwen3-TTS copying the Academy voice. Whisper hears each take back, and Word error compares it with the script | About 10 seconds |
+| `hello-voices` | 1 line spoken by 2 voices from the list of models: the macOS voice Daniel, and Qwen3-TTS copying the Academy voice. Whisper hears each take back, and Word error compares it with the script | About 10 seconds |
 | `academy-pace` | A made video (`pqc-brief`) with new pauses: Timing, the frame check, a preview of 1 scene, then the render | 5 seconds to the preview; about 10 minutes for the full render |
 | `academy-voice-ab` | 1 real beat of a topic, voiced 2 ways: the Academy clip as it is, and the clip 1.2 times faster with its words (the method of D103 of the Academy). Whisper and the accent classifier check each take | About 1 minute |
 | `academy-topic` | The topic pipeline of the Academy, 1 node for each step: brief, write, check, voice, timing, render, QA | 15 to 70 minutes. Write costs money if the topic has no script yet |
+
+## The models
+
+A node that uses a model shows a list, not a text box. The list has the models of its **role** that are on:
+
+| Role | Its job | Nodes that use it |
+|---|---|---|
+| writer | Writes the script and the drawing code, or answers a question | academy Write and Revise (Claude models only: they use the tools of `claude -p`), Ask a writer |
+| voice | Speaks a text | Speak; academy Voice (only the models with an academy engine: `gen_beats.py` knows only qwen3, drama3 and breeze) |
+| transcriber | Writes down the words that it hears | Transcribe |
+| accent | Says which accent it hears | Accent |
+
+Press **Models** at the top to see the list, turn a model on or off, **Test** it (it does 1 small job, and you see or
+hear the result), change it, or add one. An **adapter** is the code that calls 1 family of models:
+
+| Adapter | Role | Runs |
+|---|---|---|
+| `claude-cli` | writer | A Claude model, through `claude -p`. It costs money for each run |
+| `mlx-audio` | voice | A voice model of mlx-audio on this Mac, in the Python of the Academy kit |
+| `macos-say` | voice | A voice of macOS. Free and instant |
+| `mlx-whisper` | transcriber | A Whisper model of mlx-whisper on this Mac |
+| `hf-audio-classifier` | accent | An audio classifier of Hugging Face transformers on this Mac |
+
+Each model can have **features**. A node shows a setting only if the model that is selected has its feature:
+`copies_voice` (copies a voice clip), `uses_clip_words` (also copies the pace of the clip, with its words),
+`named_voices`, `lang_code`, `rate`, `extra`. The **settings** of a model are the defaults that a node uses when its
+own setting is empty, for example `ref_audio`, the clip that the model copies.
+
+The list is in 2 files (D5). `models.json` is the team list, in Git. `models.local.json` is for 1 person, and Git
+ignores it: a model that you add only for yourself, and a team model that you turn off. The whole entry of a model
+is part of the key of a node, so a change to the entry runs the node again. To compare 2 models, use **sweep** on
+`model` with 2 ids, or **Duplicate** the node and pick a different model in the copy.
+
+To add a family of models that no adapter knows (for example a voice of a web API): add it to `ADAPTERS` in
+`playground/models.py`, and add its branch to `nodes/_adapters.py`.
+
+On 7 December 2026 the test of each model passed, except 1: Kokoro needs the Python package `misaki` in the
+Academy kit environment, so it is off in the team list.
 
 ## The nodes
 
@@ -66,9 +104,9 @@ python3 -m playground nodes          # each node type, with its inputs, outputs 
 
 | Pack | Nodes |
 |---|---|
-| `core` | Text, Note, Template, ReadText, Shell command (any command, for a step that has no node yet) |
+| `core` | Text, Note, Template, ReadText, Ask a writer, Shell command (any command, for a step that has no node yet) |
 | `media` | Load file, Probe, Contact sheet, Frame, Extract audio, Mux, Tempo, Loudness |
-| `voice` | macOS say, MLX voice model (any model of mlx-audio), Transcribe (Whisper), Word error, Accent |
+| `voice` | Speak, Transcribe, Word error, Accent. Each uses a model from the list of models |
 | `academy` | Workspace, Patch (change 1 file of the workspace), Topic brief, Write, Revise, Check, Voice, Timing, Preview, Render, QA, Narration, File of workspace |
 
 `Patch` is for a test that has no parameter: for example `engine_light.PACE` in a `scenes_light.py`, or a rule in
@@ -104,6 +142,9 @@ class Louder(Node):
 - A node that reads a thing outside the graph (a file on disk) gives a `fingerprint()` that changes with it.
   `LoadFile` and `academy.Workspace` do this.
 - `cacheable = False`: the node runs each time.
+- A model parameter: `Param("model", "qwen3-tts-1.7b", role="voice")`. The node gets the whole entry of the model
+  (`model["model"]`, `model["settings"]`), not only its id. `Param(..., needs="rate")` shows a setting only for a
+  model with that feature. Call the model through `nodes/_adapters.py` (`speak`, `transcribe`, `accent`, `ask`).
 - `PLAYGROUND_NODES` adds more folders of packs, with `:` between them.
 
 ## The command line
@@ -111,7 +152,7 @@ class Louder(Node):
 ```
 python3 -m playground run graphs/academy-pace.json --to n4                 # only n4 and the nodes it needs
 python3 -m playground run graphs/academy-pace.json --sweep n2.tail=1.2,2.4  # 2 runs
-python3 -m playground run graphs/hello-voices.json --set n2.voice=Serena --fresh n4
+python3 -m playground run graphs/hello-voices.json --set n4.model=qwen3-tts-0.6b --fresh n4
 python3 -m playground runs
 python3 -m playground compare <run id> <run id>
 python3 -m unittest                                                         # the tests of the engine
@@ -120,8 +161,10 @@ python3 -m unittest                                                         # th
 ## The map of the repository
 
 ```
-playground/   the engine (engine.py), the node base class (node.py), the server (server.py), the command line
-nodes/        the packs of nodes: 1 file is 1 pack. _academy.py is a helper, not a pack
+playground/   the engine (engine.py), the node base class (node.py), the list of models (models.py), the server
+              (server.py), the command line
+nodes/        the packs of nodes: 1 file is 1 pack. _academy.py and _adapters.py are helpers, not packs
+models.json   the team list of models (D5); models.local.json, not in Git, is the list of 1 person
 ui/           the page: index.html, app.js, style.css. No build step
 graphs/       the graphs, 1 JSON file each
 tests/        the tests of the engine

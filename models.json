@@ -1,0 +1,173 @@
+{
+ "models": [
+  {
+   "id": "claude-fable-5-2",
+   "role": "writer",
+   "adapter": "claude-cli",
+   "model": "claude-fable-5-2",
+   "label": "Claude Fable 5.2",
+   "note": "The default writer of the academy topic pipeline (TOPIC_MODEL). Costs money for each run."
+  },
+  {
+   "id": "claude-opus-5-5",
+   "role": "writer",
+   "adapter": "claude-cli",
+   "model": "claude-opus-5-5",
+   "label": "Claude Opus 5.5",
+   "note": "Costs money for each run."
+  },
+  {
+   "id": "claude-sonnet-5-5",
+   "role": "writer",
+   "adapter": "claude-cli",
+   "model": "claude-sonnet-5-5",
+   "label": "Claude Sonnet 5.5",
+   "note": "Costs less than Opus and Fable."
+  },
+  {
+   "id": "claude-haiku-5-5",
+   "role": "writer",
+   "adapter": "claude-cli",
+   "model": "claude-haiku-5-5",
+   "label": "Claude Haiku 5.5",
+   "note": "The cheapest and fastest Claude model."
+  },
+  {
+   "id": "qwen3-tts-1.7b",
+   "role": "voice",
+   "adapter": "mlx-audio",
+   "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+   "label": "Qwen3-TTS 1.7B, copies the academy voice",
+   "features": [
+    "copies_voice",
+    "uses_clip_words",
+    "lang_code",
+    "extra"
+   ],
+   "settings": {
+    "ref_audio": "~/dev/i5-ai-academy/voice/samples/drama3-voice1.wav",
+    "lang_code": "en"
+   },
+   "academy_engine": "qwen3",
+   "note": "The narration voice of the academy (D62). Apache 2.0."
+  },
+  {
+   "id": "qwen3-tts-0.6b",
+   "role": "voice",
+   "adapter": "mlx-audio",
+   "model": "mlx-community/Qwen3-TTS-12Hz-0.6B-Base-bf16",
+   "label": "Qwen3-TTS 0.6B, copies the academy voice",
+   "features": [
+    "copies_voice",
+    "uses_clip_words",
+    "lang_code",
+    "extra"
+   ],
+   "settings": {
+    "ref_audio": "~/dev/i5-ai-academy/voice/samples/drama3-voice1.wav",
+    "lang_code": "en"
+   },
+   "note": "Smaller and faster than 1.7B. Not in the academy voice tool. Downloads on its first test."
+  },
+  {
+   "id": "kokoro-82m",
+   "role": "voice",
+   "adapter": "mlx-audio",
+   "model": "mlx-community/Kokoro-82M-bf16",
+   "label": "Kokoro 82M, named voices",
+   "features": [
+    "named_voices",
+    "lang_code",
+    "extra"
+   ],
+   "settings": {
+    "voice": "bf_emma",
+    "lang_code": "b"
+   },
+   "note": "Off: it needs the Python package misaki in the academy kit environment (.venv-tts/bin/pip install misaki). Small and fast, with fixed voices: bf_emma, bf_isabella, bm_george, bm_lewis (British). It does not copy a voice.",
+   "enabled": false
+  },
+  {
+   "id": "drama-3",
+   "role": "voice",
+   "adapter": "mlx-audio",
+   "model": "mlx-community/fish-audio-drama-3-4bit",
+   "label": "Fish Audio Drama 3, copies a clip",
+   "features": [
+    "copies_voice",
+    "uses_clip_words",
+    "extra"
+   ],
+   "settings": {
+    "ref_audio": "~/dev/i5-ai-academy/voice/samples/breeze-design-male.wav",
+    "always_clip_words": true,
+    "ref_text_file": "~/dev/i5-ai-academy/voice/ref_text.txt"
+   },
+   "academy_engine": "drama3",
+   "note": "The earlier academy voice (D1). Not for new narration (D72). Fish Audio Community License."
+  },
+  {
+   "id": "breeze-tts-2",
+   "role": "voice",
+   "adapter": "mlx-audio",
+   "model": "mlx-community/Breeze-TTS-2-mlx",
+   "label": "Breeze TTS 2",
+   "features": [
+    "copies_voice",
+    "uses_clip_words",
+    "extra"
+   ],
+   "settings": {},
+   "academy_engine": "breeze",
+   "enabled": false,
+   "note": "Research and non-commercial use only. Off: turn it on only for a test."
+  },
+  {
+   "id": "macos-daniel",
+   "role": "voice",
+   "adapter": "macos-say",
+   "model": "say",
+   "label": "macOS voice Daniel (British)",
+   "features": [
+    "named_voices",
+    "rate"
+   ],
+   "settings": {
+    "voice": "Daniel",
+    "rate": 175
+   },
+   "note": "Free and instant. A baseline, and a test of a graph."
+  },
+  {
+   "id": "whisper-large-v3-turbo",
+   "role": "transcriber",
+   "adapter": "mlx-whisper",
+   "model": "mlx-community/whisper-large-v3-turbo",
+   "label": "Whisper large-v3-turbo",
+   "note": "The transcriber of the academy voice checks."
+  },
+  {
+   "id": "whisper-small",
+   "role": "transcriber",
+   "adapter": "mlx-whisper",
+   "model": "mlx-community/whisper-small-mlx",
+   "label": "Whisper small",
+   "note": "Faster, and less exact. Downloads on its first test."
+  },
+  {
+   "id": "english-accents",
+   "role": "accent",
+   "adapter": "hf-audio-classifier",
+   "model": "dima806/english_accents_classification",
+   "label": "English accents (5 accents)",
+   "settings": {
+    "british": "england",
+    "rivals": [
+     "us",
+     "canada"
+    ]
+   },
+   "note": "The accent check of the academy (D94): us, england, indian, australia, canada."
+  }
+ ]
+}

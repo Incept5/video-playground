@@ -57,6 +57,10 @@ def validate(graph, registry=None):
         if not cls: continue
         for name, inp in cls.inputs.items():
             if not inp.optional and (nid, name) not in seen: errs.append(f"{nid} ({cls.title or cls.__name__}): the input {name} has no link")
+        for name, p in cls.params.items():
+            if p.kind == "model":
+                err = p.check_model((n.get("params") or {}).get(name) or p.default)
+                if err: errs.append(f"{nid} ({cls.title or cls.__name__}): {name}: {err}")
     try: order(graph)
     except ValueError as e: errs.append(str(e))
     return errs

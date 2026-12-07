@@ -3,3 +3,4 @@ __pycache__/
 .DS_Store
 # the results, the logs and the cache of the runs (D4)
 data/
+models.local.json

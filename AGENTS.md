@@ -25,6 +25,8 @@ The academy nodes run that kit in a copy of it (D3). Do not change the Academy r
 |---|---|
 | the engine, the server, the command line | `playground/` |
 | a node type | `nodes/<pack>.py`; a helper that is not a pack: `nodes/_<name>.py` |
+| a model that the team uses | `models.json` (on the Models page, "Save in: models.json"); a model for 1 person: `models.local.json`, not in Git |
+| a family of models | `ADAPTERS` in `playground/models.py`, and its branch in `nodes/_adapters.py` |
 | the page | `ui/` |
 | a graph to keep | `graphs/<name>.json` |
 | a test | `tests/` |

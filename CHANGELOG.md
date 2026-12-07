@@ -4,6 +4,18 @@ Newest first. Each entry says what changed, why, and where it is visible. The de
 
 ## 2026-12-07
 
+- **engine**, **ui**, **nodes**, **graphs** A list of models that the person sets up, and lists in place of text
+  boxes (D5). Why: Sasha found the model choices unclear, and asked for models that the person configures and
+  selects from a set, for writing and for transcription too. New: `models.json` (13 models: 4 Claude writers, 6
+  voices, 2 Whisper transcribers, 1 accent classifier), `playground/models.py`, the adapters in `nodes/_adapters.py`,
+  a Models page (add, change, turn off, test) and the server routes `/api/models`. The node Speak takes the place of
+  "macOS say" and "MLX voice model"; a node shows a setting only if its model can use it; new node "Ask a writer".
+  Tested: 17 tests pass; `hello-voices` runs in full with the word error 0 for the 2 voices; the test of each model
+  that is on passed (Qwen3-TTS 1.7B and 0.6B, Drama 3, macOS Daniel: word error 0; Whisper large-v3-turbo 0.018 and
+  small 0; the accent check: British; Claude Haiku: 1 answer for US$0.0047). Kokoro failed: it needs the package
+  `misaki` in the Academy kit environment, so it is off in `models.json`. Drama 3 failed first, because it needs the
+  words of its clip; its entry now gives them (`always_clip_words`, `ref_text_file`). The UI was tested in headless
+  Chrome: the lists, the feature rule, the Models page and the form.
 - **engine** The server takes requests only from the page of the playground. Why: before this change, a different
   web page open in the same browser could send `POST /api/run` to 127.0.0.1:8188 with a "Shell command" node, and
   so run any command on the machine. The browser stops that page from reading the answer, but not from sending the

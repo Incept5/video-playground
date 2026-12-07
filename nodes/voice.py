@@ -1,21 +1,11 @@
-"""Voice nodes: speak 1 text with a model, hear it back, and measure it. To compare voices on the same words.
+"""Voice nodes: speak 1 text with a model from the list of models, hear it back, and measure it.
 
-The models run in the Python of the academy kit (nodes/_academy.py): mlx-audio for the voice, mlx-whisper for the
-transcript, and the accent classifier of voice/accent.py of the academy.
+Each node has a list of the models of its role (the Models page). The adapters in nodes/_adapters.py call them.
 """
-import json, os, re, subprocess
+import os, re, subprocess
 
 from playground.node import Input, Node, Param
-import _academy as A
-
-TTS_MODELS = ["mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16", "mlx-community/Qwen3-TTS-12Hz-0.6B-Base-bf16",
-              "mlx-community/Kokoro-82M-bf16", "mlx-community/fish-audio-drama-3-4bit"]
-WHISPER = ["mlx-community/whisper-large-v3-turbo", "mlx-community/whisper-small-mlx"]
-
-
-def mac_voices():
-    out = subprocess.run(["say", "-v", "?"], capture_output=True, text=True).stdout
-    return [l.split()[0] for l in out.splitlines() if " en_" in l]
+import _adapters as AD
 
 
 def words(t):
@@ -33,86 +23,55 @@ def wer(ref, hyp):
     return round(d[len(h)] / max(1, len(r)), 4)
 
 
-class MacSay(Node):
+def seconds(path):
+    d = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path], capture_output=True, text=True).stdout
+    return float(d.strip() or 0)
+
+
+class Speak(Node):
     category = "voice"
-    title = "macOS say"
-    doc = "The voice of macOS. Fast and free, with no model: a baseline to compare a model with, and a test of a graph."
-    inputs = {"text": Input("TEXT")}
-    outputs = {"audio": "AUDIO"}
-    params = {"voice": Param("text", "Daniel", choices=mac_voices, suggest=True), "rate": Param("int", 175, doc="Words per minute.")}
-
-    def run(self, ctx, text, voice, rate):
-        out = ctx.path("say.wav")
-        ctx.sh(["say", "-v", voice, "-r", str(rate), "-o", out, "--data-format=LEI16@24000", text])
-        return {"audio": out}
-
-
-TTS_CODE = r'''
-import json, sys
-import numpy as np, soundfile as sf
-from mlx_audio.tts import load
-a = json.load(open(sys.argv[1]))
-model = load(a["model"])
-kw = dict(text=a["text"], **a["kwargs"])
-if a.get("ref_audio"): kw["ref_audio"] = a["ref_audio"]
-if a.get("ref_text"): kw["ref_text"] = a["ref_text"]
-if a.get("lang_code"): kw["lang_code"] = a["lang_code"]
-if a.get("voice"): kw["voice"] = a["voice"]
-chunks = list(model.generate(**kw))
-audio = np.concatenate([np.asarray(c.audio).reshape(-1) for c in chunks]).astype(np.float32)
-sf.write(a["out"], audio, chunks[0].sample_rate)
-print(json.dumps({"seconds": round(len(audio) / chunks[0].sample_rate, 3), "sample_rate": chunks[0].sample_rate}))
-'''
-
-
-class MlxTTS(Node):
-    category = "voice"
-    title = "MLX voice model"
-    doc = ("Speak a text with a voice model of mlx-audio. With a reference clip, a model that copies a voice "
-           "(Qwen3-TTS Base) copies it. A take differs each time: run again with no cache for a new take.")
-    inputs = {"text": Input("TEXT"), "ref_audio": Input("AUDIO", optional=True, doc="The clip of the voice to copy."),
-              "ref_text": Input("TEXT", optional=True, doc="The words of the clip. With them, Qwen3-TTS also copies the pace of the clip (D62, D103 of the academy).")}
+    doc = ("Speak a text with a voice from the list of models. A model that copies a voice uses the clip that you link, "
+           "or the clip of its entry on the Models page. A take differs each time: 'Run again, no cache' gives a new take.")
+    inputs = {"text": Input("TEXT"), "ref_audio": Input("AUDIO", optional=True, doc="A clip of a different voice to copy (only for a model that copies a voice)."),
+              "ref_text": Input("TEXT", optional=True, doc="The words of the clip (with 'use clip words').")}
     outputs = {"audio": "AUDIO", "seconds": "NUMBER"}
-    params = {"model": Param("text", TTS_MODELS[0], choices=TTS_MODELS, suggest=True, doc="Any model id of mlx-audio on Hugging Face."),
-              "lang_code": Param("text", "en", doc="Qwen3-TTS: en. Kokoro: a (American) or b (British)."),
-              "voice": Param("text", "", doc="A named voice, for a model that has them (Kokoro: bf_emma, bm_george)."),
-              "extra": Param("text", "{}", doc="More arguments for generate(), as JSON, for example {\"temperature\": 0.7}.")}
+    params = {"model": Param("model", "qwen3-tts-1.7b", role="voice", doc="The voice. Add a voice on the Models page."),
+              "use_clip_words": Param("bool", False, needs="uses_clip_words",
+                                      doc="Give the model the words of the clip too. Qwen3-TTS then also copies the pace and the intonation of the clip (D103 of the academy)."),
+              "voice": Param("text", "", needs="named_voices", doc="A named voice of the model. Empty: the voice of its entry."),
+              "lang_code": Param("text", "", needs="lang_code", doc="The language code. Empty: the code of its entry."),
+              "rate": Param("int", 0, needs="rate", doc="Words per minute. 0: the rate of its entry."),
+              "extra": Param("text", "", needs="extra", doc="More arguments for the model, as JSON, for example {\"temperature\": 0.7}.")}
 
-    def run(self, ctx, text, model, lang_code, voice, extra, ref_audio=None, ref_text=None):
-        out = ctx.path("voice.wav"); args = ctx.path("args.json")
-        json.dump({"model": model, "text": text, "ref_audio": ref_audio, "ref_text": ref_text, "lang_code": lang_code,
-                   "voice": voice, "kwargs": json.loads(extra or "{}"), "out": out}, open(args, "w"))
-        _, tail = A.py_script(ctx, TTS_CODE, [args], env={"HF_HUB_DISABLE_XET": "1"})
-        info = json.loads(tail.strip().splitlines()[-1])
-        return {"audio": out, "seconds": info["seconds"]}
+    @classmethod
+    def fingerprint(cls, params):
+        clip = os.path.expanduser((params.get("model") or {}).get("settings", {}).get("ref_audio", ""))
+        if not clip or not os.path.exists(clip): return ""
+        st = os.stat(clip); return f"{st.st_size}:{st.st_mtime_ns}"
 
-
-WHISPER_CODE = r'''
-import json, sys, mlx_whisper
-r = mlx_whisper.transcribe(sys.argv[1], path_or_hf_repo=sys.argv[2])
-print(json.dumps({"text": r["text"].strip()}))
-'''
+    def run(self, ctx, text, model, use_clip_words, voice, lang_code, rate, extra, ref_audio=None, ref_text=None):
+        ctx.log(f"# model {model['id']}: {model['model']} ({model['adapter']})")
+        out, secs = AD.speak(ctx, model, text, ref_audio, ref_text, use_clip_words, voice, lang_code, rate, extra)
+        return {"audio": out, "seconds": secs}
 
 
 class Transcribe(Node):
     category = "voice"
-    doc = "The words that Whisper hears in an audio file, and the pace in words per minute."
+    doc = "The words that a transcriber hears in an audio file, and the pace in words per minute."
     inputs = {"audio": Input("FILE")}
     outputs = {"text": "TEXT", "info": "JSON"}
-    params = {"model": Param("text", WHISPER[0], choices=WHISPER, suggest=True)}
+    params = {"model": Param("model", "whisper-large-v3-turbo", role="transcriber", doc="Add a transcriber on the Models page.")}
 
     def run(self, ctx, audio, model):
-        _, tail = A.py_script(ctx, WHISPER_CODE, [audio, model])
-        text = json.loads(tail.strip().splitlines()[-1])["text"]
-        r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", audio], capture_output=True, text=True)
-        secs = float(r.stdout.strip() or 0)
-        return {"text": text, "info": {"seconds": round(secs, 2), "words": len(words(text)), "wpm": round(len(words(text)) / secs * 60, 1) if secs else None}}
+        text = AD.transcribe(ctx, model, audio); secs = seconds(audio)
+        return {"text": text, "info": {"model": model["id"], "seconds": round(secs, 2), "words": len(words(text)),
+                                       "wpm": round(len(words(text)) / secs * 60, 1) if secs else None}}
 
 
 class WordError(Node):
     category = "voice"
     title = "Word error"
-    doc = "How far the heard words are from the script: the word error rate. The academy makes a take again above 0.06."
+    doc = "How far the heard words are from the script: the word error rate. 0 is perfect. The academy makes a take again above 0.06."
     inputs = {"script": Input("TEXT"), "heard": Input("TEXT")}
     outputs = {"info": "JSON", "wer": "NUMBER"}
 
@@ -121,22 +80,12 @@ class WordError(Node):
         return {"info": {"wer": w, "pass": w <= 0.06, "script_words": len(words(script)), "heard_words": len(words(heard))}, "wer": w}
 
 
-ACCENT_CODE = r'''
-import json, sys
-sys.path.insert(0, sys.argv[2])
-import librosa, accent
-a, sr = librosa.load(sys.argv[1], sr=16000)
-s = accent.score(a, sr)
-print(json.dumps({"scores": s, "british": accent.british(s)}))
-'''
-
-
 class Accent(Node):
     category = "voice"
-    doc = "The accent that the classifier of the academy hears (voice/accent.py, D94): British or not, with the score of each accent."
+    doc = "The accent that a classifier hears: British or not, with the score of each accent (the check of the academy, D94)."
     inputs = {"audio": Input("FILE")}
     outputs = {"info": "JSON"}
+    params = {"model": Param("model", "english-accents", role="accent", doc="Add a classifier on the Models page.")}
 
-    def run(self, ctx, audio):
-        _, tail = A.py_script(ctx, ACCENT_CODE, [audio, os.path.join(A.ACADEMY, "voice")])
-        return {"info": json.loads(tail.strip().splitlines()[-1])}
+    def run(self, ctx, audio, model):
+        return {"info": AD.accent(ctx, model, audio)}

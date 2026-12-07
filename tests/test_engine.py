@@ -2,9 +2,10 @@
 import json, os, sys, tempfile, time, unittest
 
 os.environ["PLAYGROUND_DATA"] = tempfile.mkdtemp(prefix="playground-test-")
+os.environ["PLAYGROUND_MODELS_LOCAL"] = os.path.join(os.environ["PLAYGROUND_DATA"], "models.local.json")   # not the file of the person
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from playground import engine as E, node as N
+from playground import engine as E, models as M, node as N
 from playground.node import Input, Node, Param
 
 CALLS = []
@@ -119,6 +120,51 @@ class T(unittest.TestCase):
     def test_compatible(self):
         self.assertTrue(N.compatible("AUDIO", "FILE")); self.assertTrue(N.compatible("ANY", "TEXT"))
         self.assertFalse(N.compatible("WORKSPACE", "FILE")); self.assertFalse(N.compatible("TEXT", "NUMBER"))
+
+
+class UsesModel(Node):
+    outputs = {"id": "TEXT"}
+    params = {"model": Param("model", "v1", role="voice"), "voice": Param("text", "", needs="named_voices")}
+    def run(self, ctx, model, voice): return {"id": model["id"] + ":" + model["model"]}
+
+
+class Models(unittest.TestCase):
+    def setUp(self):
+        d = tempfile.mkdtemp(); self.saved = (M.TEAM, M.LOCAL)
+        M.TEAM, M.LOCAL = os.path.join(d, "models.json"), os.path.join(d, "models.local.json")
+        json.dump({"models": [{"id": "v1", "role": "voice", "adapter": "macos-say", "model": "say", "label": "One"},
+                              {"id": "w1", "role": "writer", "adapter": "claude-cli", "model": "claude-x"}]}, open(M.TEAM, "w"))
+        N.register(UsesModel, "t")
+
+    def tearDown(self): M.TEAM, M.LOCAL = self.saved
+
+    def test_list_and_spec(self):
+        self.assertEqual([e["id"] for e in M.of_role("voice")], ["v1"])
+        sp = UsesModel.spec()["params"]
+        self.assertEqual(sp[0]["choices"][0]["label"], "One"); self.assertEqual(sp[1]["needs"], "named_voices")
+
+    def test_local_override_and_off(self):
+        M.set_enabled("v1", False)
+        self.assertEqual(M.of_role("voice"), []); self.assertEqual(M.get("v1")["source"], "team, changed here")
+        g = graph([("a", "t.UsesModel", {"model": "v1"})], [])
+        self.assertTrue(any("turned off" in e for e in E.validate(g)))
+        M.set_enabled("v1", True); self.assertEqual(json.load(open(M.LOCAL))["models"], [])   # nothing left in the local file
+
+    def test_wrong_role_and_unknown(self):
+        errs = "\n".join(E.validate(graph([("a", "t.UsesModel", {"model": "w1"}), ("b", "t.UsesModel", {"model": "nope"})], [])))
+        self.assertIn("is a writer, not a voice", errs); self.assertIn("no model 'nope'", errs)
+
+    def test_entry_in_key(self):
+        g = graph([("a", "t.UsesModel", {"model": "v1"})], [])
+        r1 = run(g); self.assertEqual(r1["nodes"]["a"]["outputs"]["id"], "v1:say")
+        self.assertEqual(run(g)["nodes"]["a"]["status"], "cached")
+        M.save({"id": "v1", "role": "voice", "adapter": "macos-say", "model": "say", "label": "One", "settings": {"rate": 200}})
+        self.assertEqual(run(g)["nodes"]["a"]["status"], "ok")      # a change to the entry runs the node again
+
+    def test_save_checks(self):
+        with self.assertRaises(ValueError): M.save({"id": "Bad Id", "role": "voice", "adapter": "claude-cli", "model": ""})
+        M.save({"id": "mine", "role": "accent", "adapter": "hf-audio-classifier", "model": "x/y"}, "local")
+        self.assertEqual(M.get("mine")["source"], "local"); M.remove("mine", "local"); self.assertIsNone(M.get("mine"))
 
 
 class Packs(unittest.TestCase):

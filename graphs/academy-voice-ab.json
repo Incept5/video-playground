@@ -5,7 +5,7 @@
    "id": "n0",
    "type": "core.Note",
    "params": {
-    "text": "2 ways to voice 1 real beat of a topic, side by side: the academy clip copied as it is (A), and the clip 1.2 times faster with its words, so that the model also copies the pace (B, the method of D103). Whisper and the accent classifier check each take. 'Run again, no cache' on a voice node gives a new take."
+    "text": "2 ways to voice 1 real beat of a topic, side by side. A: Qwen3-TTS copies the academy clip as it is. B: the clip is made 1.2 times faster, and the model also gets its words, so it copies the pace too (the method of D103). Whisper and the accent classifier check each take. 'Run again, no cache' on a Speak node gives a new take."
    },
    "pos": [
     40,
@@ -68,12 +68,14 @@
   },
   {
    "id": "n6",
-   "type": "voice.MlxTTS",
+   "type": "voice.Speak",
    "params": {
-    "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
-    "lang_code": "en",
+    "model": "qwen3-tts-1.7b",
+    "use_clip_words": false,
     "voice": "",
-    "extra": "{}"
+    "lang_code": "",
+    "rate": 0,
+    "extra": ""
    },
    "pos": [
     640,
@@ -82,12 +84,14 @@
   },
   {
    "id": "n7",
-   "type": "voice.MlxTTS",
+   "type": "voice.Speak",
    "params": {
-    "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
-    "lang_code": "en",
+    "model": "qwen3-tts-1.7b",
+    "use_clip_words": true,
     "voice": "",
-    "extra": "{}"
+    "lang_code": "",
+    "rate": 0,
+    "extra": ""
    },
    "pos": [
     640,
@@ -98,7 +102,7 @@
    "id": "n8",
    "type": "voice.Transcribe",
    "params": {
-    "model": "mlx-community/whisper-large-v3-turbo"
+    "model": "whisper-large-v3-turbo"
    },
    "pos": [
     960,
@@ -117,7 +121,9 @@
   {
    "id": "n10",
    "type": "voice.Accent",
-   "params": {},
+   "params": {
+    "model": "english-accents"
+   },
    "pos": [
     960,
     100
@@ -127,7 +133,7 @@
    "id": "n11",
    "type": "voice.Transcribe",
    "params": {
-    "model": "mlx-community/whisper-large-v3-turbo"
+    "model": "whisper-large-v3-turbo"
    },
    "pos": [
     960,
@@ -146,7 +152,9 @@
   {
    "id": "n13",
    "type": "voice.Accent",
-   "params": {},
+   "params": {
+    "model": "english-accents"
+   },
    "pos": [
     960,
     400
