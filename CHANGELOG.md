@@ -4,6 +4,16 @@ Newest first. Each entry says what changed, why, and where it is visible. The de
 
 ## 2026-12-07
 
+- **ui**, **nodes**, **docs** An animated guide and explanations in the page (D6). Why: Sasha did not understand how to
+  use the playground, or what the nodes are, and asked for an animated onboarding, colours with their meanings, inputs
+  and outputs explained, and suggestions of the next node. New: `/learn` (`ui/learn.html`), an animation in 9 chapters;
+  the button Learn, a tour of the parts of the page, and a card "New here?" on the first visit; in the node list, a
+  colour bar for each pack, the type dots of the outputs, a stage tag (start, step, check, result), a filter by stage,
+  a hover card (what the node needs and gives), and "What the colours mean"; a click on a port lists the nodes that fit
+  it, and a click adds the node with its link; the inspector lists the inputs and outputs with their text and links;
+  `?graph=<name>` opens a graph. Each node has `stage` and `output_docs`: each node gets a new key, so its next run is
+  not from the cache. Tested: 17 tests pass (a new check: each output has a text); each chapter of the guide and the
+  page were checked in headless Chrome, in the dark and the light colours, with no error in the console.
 - **engine**, **ui**, **nodes**, **graphs** A list of models that the person sets up, and lists in place of text
   boxes (D5). Why: Sasha found the model choices unclear, and asked for models that the person configures and
   selects from a set, for writing and for transcription too. New: `models.json` (13 models: 4 Claude writers, 6

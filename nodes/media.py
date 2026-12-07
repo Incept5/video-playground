@@ -19,6 +19,8 @@ class LoadFile(Node):
     title = "Load file"
     doc = "A file from disk: a clip of a voice, a video, a picture. The node keeps a copy, so a later change to the file gives a new result."
     outputs = {"file": "FILE"}
+    stage = "start"
+    output_docs = {"file": "the file, copied into the playground"}
     params = {"path": Param("text", "", doc="The absolute path of the file. ~ is your home folder.")}
 
     @classmethod
@@ -41,6 +43,8 @@ class Probe(Node):
     doc = "The length, the size and the streams of a media file, from ffprobe."
     inputs = {"file": Input("FILE")}
     outputs = {"info": "JSON", "seconds": "NUMBER"}
+    stage = "check"
+    output_docs = {"info": "the size, the streams and the codecs", "seconds": "the length"}
 
     def run(self, ctx, file):
         r = subprocess.run(["ffprobe", "-v", "error", "-print_format", "json", "-show_format", "-show_streams", file], capture_output=True, text=True, check=True)
@@ -57,6 +61,8 @@ class ContactSheet(Node):
     doc = "Frames from a video at equal steps, in 1 picture, to see a whole video at a glance."
     inputs = {"video": Input("VIDEO")}
     outputs = {"image": "IMAGE"}
+    stage = "result"
+    output_docs = {"image": "1 picture with frames from the whole video, to look at"}
     params = {"columns": Param("int", 4, min=1, max=10), "rows": Param("int", 3, min=1, max=10), "width": Param("int", 480, doc="The width of 1 frame, in pixels.")}
 
     def run(self, ctx, video, columns, rows, width):
@@ -71,6 +77,8 @@ class Frame(Node):
     doc = "1 frame of a video, at a time in seconds."
     inputs = {"video": Input("VIDEO")}
     outputs = {"image": "IMAGE"}
+    stage = "result"
+    output_docs = {"image": "1 frame of the video, to look at"}
     params = {"seconds": Param("number", 5.0, step=0.1)}
 
     def run(self, ctx, video, seconds):
@@ -85,6 +93,7 @@ class ExtractAudio(Node):
     doc = "The sound of a video, as a WAV file at 24 kHz, mono."
     inputs = {"video": Input("VIDEO")}
     outputs = {"audio": "AUDIO"}
+    output_docs = {"audio": "the sound of the video"}
 
     def run(self, ctx, video):
         out = ctx.path("audio.wav")
@@ -97,6 +106,8 @@ class Mux(Node):
     doc = "A video with a different sound: the picture of the video and the audio file."
     inputs = {"video": Input("VIDEO"), "audio": Input("AUDIO")}
     outputs = {"video": "VIDEO"}
+    stage = "result"
+    output_docs = {"video": "the video with the new sound, to watch"}
 
     def run(self, ctx, video, audio):
         out = ctx.path("muxed.mp4")
@@ -109,6 +120,7 @@ class Tempo(Node):
     doc = "An audio file made faster or slower with no change of pitch (ffmpeg atempo). To compare with a new voice at a faster pace."
     inputs = {"audio": Input("AUDIO")}
     outputs = {"audio": "AUDIO"}
+    output_docs = {"audio": "the audio, faster or slower, at the same pitch"}
     params = {"factor": Param("number", 1.1, min=0.5, max=2.0, step=0.05)}
 
     def run(self, ctx, audio, factor):
@@ -122,6 +134,8 @@ class Loudness(Node):
     doc = "The loudness of an audio file (EBU R128): integrated loudness in LUFS, the true peak, the range."
     inputs = {"audio": Input("FILE")}
     outputs = {"info": "JSON"}
+    stage = "check"
+    output_docs = {"info": "the loudness in LUFS, the true peak and the range"}
 
     def run(self, ctx, audio):
         r = subprocess.run(["ffmpeg", "-hide_banner", "-i", audio, "-af", "loudnorm=print_format=json", "-f", "null", "-"], capture_output=True, text=True)

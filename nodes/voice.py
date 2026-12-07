@@ -35,6 +35,7 @@ class Speak(Node):
     inputs = {"text": Input("TEXT"), "ref_audio": Input("AUDIO", optional=True, doc="A clip of a different voice to copy (only for a model that copies a voice)."),
               "ref_text": Input("TEXT", optional=True, doc="The words of the clip (with 'use clip words').")}
     outputs = {"audio": "AUDIO", "seconds": "NUMBER"}
+    output_docs = {"audio": "the voice take (WAV), to listen to", "seconds": "the length of the take"}
     params = {"model": Param("model", "qwen3-tts-1.7b", role="voice", doc="The voice. Add a voice on the Models page."),
               "use_clip_words": Param("bool", False, needs="uses_clip_words",
                                       doc="Give the model the words of the clip too. Qwen3-TTS then also copies the pace and the intonation of the clip (D103 of the academy)."),
@@ -60,6 +61,7 @@ class Transcribe(Node):
     doc = "The words that a transcriber hears in an audio file, and the pace in words per minute."
     inputs = {"audio": Input("FILE")}
     outputs = {"text": "TEXT", "info": "JSON"}
+    output_docs = {"text": "the words that the model heard", "info": "the model, the pace in words per minute, the time"}
     params = {"model": Param("model", "whisper-large-v3-turbo", role="transcriber", doc="Add a transcriber on the Models page.")}
 
     def run(self, ctx, audio, model):
@@ -74,6 +76,8 @@ class WordError(Node):
     doc = "How far the heard words are from the script: the word error rate. 0 is perfect. The academy makes a take again above 0.06."
     inputs = {"script": Input("TEXT"), "heard": Input("TEXT")}
     outputs = {"info": "JSON", "wer": "NUMBER"}
+    stage = "check"
+    output_docs = {"info": "the words that are different", "wer": "the word error rate: 0 is perfect, 0.1 is 1 word in 10 wrong"}
 
     def run(self, ctx, script, heard):
         w = wer(script, heard)
@@ -85,6 +89,8 @@ class Accent(Node):
     doc = "The accent that a classifier hears: British or not, with the score of each accent (the check of the academy, D94)."
     inputs = {"audio": Input("FILE")}
     outputs = {"info": "JSON"}
+    stage = "check"
+    output_docs = {"info": "the score of each accent, and British: yes or no"}
     params = {"model": Param("model", "english-accents", role="accent", doc="Add a classifier on the Models page.")}
 
     def run(self, ctx, audio, model):

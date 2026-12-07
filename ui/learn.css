@@ -1,0 +1,79 @@
+/* The animated guide. It uses the colours and the node styles of style.css, so the guide looks like the playground. */
+body.learn { display: flex; flex-direction: column; height: 100vh; overflow: hidden; grid-template: none; }
+.lbar { display: flex; align-items: center; gap: 8px; padding: 8px 14px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.lbar .btn, .chap-done a.btn { text-decoration: none; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; }
+.lbar .btn:hover { border-color: var(--accent); }
+.lwrap { flex: 1; display: grid; grid-template-columns: 230px 1fr; min-height: 0; }
+#chapters { background: var(--panel); border-right: 1px solid var(--line); padding: 10px 8px; overflow: auto; }
+#chapters button { display: flex; gap: 8px; width: 100%; text-align: left; border: 1px solid transparent; background: none; padding: 7px 8px; margin-bottom: 2px; }
+#chapters button .num { color: var(--muted); width: 16px; flex: none; }
+#chapters button.on { background: color-mix(in srgb, var(--accent) 14%, transparent); border-color: var(--accent); }
+#chapters button.seen .num { color: var(--ok); }
+main { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 12px 16px; gap: 10px; }
+#frame { flex: 1; position: relative; min-height: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden;
+  background-color: var(--bg); background-image: radial-gradient(var(--grid) 1.2px, transparent 1.2px); background-size: 22px 22px; }
+#stage { position: absolute; width: 960px; height: 520px; transform-origin: 0 0; }
+.capbox { min-height: 64px; display: flex; align-items: center; justify-content: center; }
+#caption { margin: 0; font-size: 19px; line-height: 1.4; text-align: center; max-width: 900px; }
+.controls { display: flex; align-items: center; gap: 8px; }
+.speed { display: flex; gap: 6px; align-items: center; color: var(--muted); }
+.speed select { width: auto; }
+
+/* the parts of the stage */
+#stage .node { transition: opacity .45s ease, box-shadow .3s; }
+#stage .node.slim { min-width: 160px; }
+#stage .hide { opacity: 0; }
+#stage .wires { position: absolute; inset: 0; width: 960px; height: 520px; overflow: visible; pointer-events: none; }
+#stage .wires path { fill: none; stroke-width: 2.4; }
+#stage .wires path.draw { transition: stroke-dashoffset .7s ease; }
+#stage .wires path.bad { stroke: var(--danger) !important; }
+#stage .wires path.fade { transition: opacity .5s; opacity: 0; }
+.ring { box-shadow: 0 0 0 3px var(--accent), 0 0 0 9px color-mix(in srgb, var(--accent) 22%, transparent) !important; border-radius: 8px; }
+.ring-el { position: absolute; border-radius: 8px; border: 2px solid var(--accent); box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 20%, transparent); transition: opacity .35s; pointer-events: none; }
+.pill { position: absolute; padding: 3px 10px; border-radius: 12px; background: var(--text); color: var(--bg); font-size: 13px; white-space: nowrap; transition: opacity .35s; }
+.pill.ok { background: var(--ok); color: #fff; } .pill.bad { background: var(--danger); color: #fff; } .pill.cached { background: var(--cached); color: #fff; }
+.pill.warn { background: var(--warn); color: #fff; } .pill.soft { background: var(--panel); color: var(--text); border: 1px solid var(--line); }
+@media (prefers-color-scheme: dark) { .pill.ok, .pill.bad, .pill.cached, .pill.warn { color: #111; } }
+.bubble { position: absolute; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; font-size: 12px;
+  box-shadow: 0 2px 8px rgba(0,0,0,.12); transition: opacity .4s; max-width: 200px; }
+.wave { display: flex; align-items: center; gap: 2px; height: 22px; }
+.wave .play { width: 0; height: 0; border-left: 9px solid var(--ok); border-top: 6px solid transparent; border-bottom: 6px solid transparent; margin-right: 5px; }
+.wave i { width: 3px; background: var(--ok); border-radius: 2px; }
+.mbar { position: absolute; left: 0; right: 0; top: 0; height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 12px;
+  background: var(--panel); border-bottom: 1px solid var(--line); transition: opacity .4s; }
+.mbar .fake, .fake { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 3px 10px; font-size: 13px; }
+.fake.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+@media (prefers-color-scheme: dark) { .fake.primary { color: #10131c; } }
+.panel { position: absolute; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
+  box-shadow: 0 6px 22px rgba(0,0,0,.18); transition: opacity .4s; font-size: 13px; }
+.panel h4 { margin: 0 0 6px; font-size: 14px; }
+.panel .lab { font-weight: 600; margin: 8px 0 3px; display: flex; justify-content: space-between; }
+.panel .fld { border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; background: var(--bg); min-height: 24px; transition: border-color .3s; }
+.panel .fld.sel::after { content: " ▾"; float: right; color: var(--muted); }
+.panel .opts { border: 1px solid var(--line); border-radius: 6px; margin-top: 2px; background: var(--panel); }
+.panel .opts div { padding: 3px 8px; } .panel .opts div.hl { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.panel table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.panel td, .panel th { text-align: left; padding: 3px 6px; border-bottom: 1px solid var(--line); }
+.panel th { color: var(--muted); font-weight: 600; }
+.panel tr.off td { opacity: .45; }
+.panel .grp { font-weight: 700; padding-top: 8px; }
+.folder { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; text-align: center; transition: left .9s ease, top .9s ease, opacity .4s; }
+.folder .ico { width: 38px; height: 28px; background: var(--t-WORKSPACE); border-radius: 3px 6px 6px 6px; position: relative; }
+.folder .ico::before { content: ""; position: absolute; left: 0; top: -6px; width: 16px; height: 7px; background: var(--t-WORKSPACE); border-radius: 3px 3px 0 0; }
+.folder.small .ico { width: 20px; height: 15px; } .folder.small .ico::before { width: 9px; height: 4px; top: -4px; }
+#cursor { position: absolute; left: 480px; top: 300px; width: 22px; height: 22px; z-index: 50; transition: left .7s ease, top .7s ease, opacity .3s; pointer-events: none; }
+#cursor svg { filter: drop-shadow(0 1px 2px rgba(0,0,0,.4)); }
+.ripple { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; border: 2px solid var(--accent); animation: rip .5s ease-out forwards; pointer-events: none; z-index: 49; }
+@keyframes rip { from { transform: scale(.3); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
+.legend-box { position: absolute; font-size: 13px; transition: opacity .4s; }
+.legend-box div { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+.checklist { position: absolute; inset: 20px 30px; overflow: auto; font-size: 15px; }
+.checklist ol { padding-left: 22px; } .checklist li { margin: 8px 0; }
+.chap-done { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.title-card { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; transition: opacity .5s; }
+.title-card .n { color: var(--muted); font-size: 16px; letter-spacing: .1em; text-transform: uppercase; }
+.title-card h2 { margin: 0; font-size: 36px; }
+@media (prefers-reduced-motion: reduce) {
+  #stage *, #cursor { transition: none !important; animation: none !important; }
+}
+@media (max-width: 800px) { .lwrap { grid-template-columns: 1fr; } #chapters { display: none; } #caption { font-size: 16px; } }

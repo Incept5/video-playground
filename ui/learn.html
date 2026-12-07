@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How the video playground works</title>
+<link rel="stylesheet" href="/ui/style.css">
+<link rel="stylesheet" href="/ui/learn.css">
+</head>
+<body class="learn">
+<header class="lbar">
+  <strong>How the video playground works</strong>
+  <span class="grow"></span>
+  <a class="btn" href="/?tour=1">Open the playground, with a tour</a>
+  <a class="btn" href="/">Open the playground</a>
+</header>
+<div class="lwrap">
+  <nav id="chapters" aria-label="Chapters"></nav>
+  <main>
+    <div id="frame"><div id="stage" aria-hidden="true"></div></div>
+    <div class="capbox"><p id="caption" aria-live="polite"></p></div>
+    <div class="controls">
+      <button id="prev" title="The chapter before (←)">◀ Back</button>
+      <button id="play" class="primary" title="Pause or play (space)">Pause</button>
+      <button id="next" title="The next chapter (→)">Next ▶</button>
+      <button id="again" title="Start this chapter again (R)">Again</button>
+      <label class="speed">Speed
+        <select id="speed"><option value="0.75">slow</option><option value="1" selected>normal</option><option value="1.5">fast</option></select>
+      </label>
+      <span class="grow"></span>
+      <span id="where" class="muted"></span>
+    </div>
+  </main>
+</div>
+<script src="/ui/learn.js"></script>
+</body>
+</html>

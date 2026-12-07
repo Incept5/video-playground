@@ -12,6 +12,10 @@ copy of that repository, so a test never changes your working copy of the Academ
 python3 -m playground serve          # then http://127.0.0.1:8188
 ```
 
+New here? Open http://127.0.0.1:8188/learn: an animated guide in 9 short chapters (about 6 minutes). It shows what a
+node is, links and types, a run, the cache, the models, compare, the academy pipeline, and your first 10 minutes. The
+button **Learn** in the playground opens the guide, or a tour of the parts of the page.
+
 It needs Python 3.10 or later and ffmpeg. The playground itself uses only the Python standard library: there is
 nothing to install. The academy nodes and the voice nodes use the Python of the Academy kit
 (`$ACADEMY_ROOT/.venv-tts/bin/python`, with mlx-audio, mlx-whisper and skia). `ACADEMY_ROOT` is
@@ -34,13 +38,22 @@ nothing to install. The academy nodes and the voice nodes use the Python of the 
 The types: `TEXT`, `NUMBER`, `JSON`, `FILE`, `AUDIO`, `VIDEO`, `IMAGE`, `WORKSPACE` and `ANY`. A file type holds
 the absolute path of a file. A media type (`FILE`, `AUDIO`, `VIDEO`, `IMAGE`) can feed any media input.
 
+The colours:
+
+| Colour of | Means | For example |
+|---|---|---|
+| a dot (a port) | the type of the data | grey text, yellow number, orange JSON, teal file, green audio, red video, pink image, blue workspace |
+| the bar of a node | its pack: the colour of the type that the pack uses most | grey core, red media, green voice, blue academy |
+| the tag of a node | its stage: where it goes in a pipeline | **start** (gives the first data, needs no input), **step**, **check** (gives a score or a report), **result** (a video or a picture to look at) |
+| the dot in the title | its status in the run that is shown | grey not run, blue running, green done, purple from the cache, red failed |
+
 ## The UI
 
 | Part | What it does |
 |---|---|
-| The palette (left) | The node types, by pack. Click one, or drag it to the canvas |
-| The canvas | Drag from an output (right side of a node) to an input (left side). Drag a link off an input to remove it. Drag the background to move, scroll to zoom, F to fit |
-| The inspector (right) | The parameters of the node that is selected, and its result in the run that is shown: video, audio, pictures, JSON, the log. "Run to here" runs the node and the nodes it needs. "Run again, no cache" gives a new take of a voice |
+| The palette (left) | The node types, by pack. Hover one to see what it needs and what it gives. Click one, or drag it to the canvas. The buttons start, step, check and result show only the nodes of that stage. "What the colours mean" explains each colour |
+| The canvas | Drag from an output (right side of a node) to an input (left side). **Click** a dot: a list of the nodes that fit it; click one, and it is added with its link. Drag a link off an input to remove it. Drag the background to move, scroll to zoom, F to fit |
+| The inspector (right) | The parameters of the node that is selected, its inputs (what it needs, and where each comes from) and its outputs (what it gives, and where each goes), and its result in the run that is shown: video, audio, pictures, JSON, the log. "Run to here" runs the node and the nodes it needs. "Run again, no cache" gives a new take of a voice |
 | Sweep | The button "sweep" beside a parameter. Give the values with commas between them. Run makes 1 run for each value |
 | Runs | The list of runs. Click a run to show its status on the canvas. Select 2 and press Compare: for each node with a different result, the 2 sets of parameters and the 2 results side by side, to watch and to listen |
 
@@ -142,6 +155,9 @@ class Louder(Node):
 - A node that reads a thing outside the graph (a file on disk) gives a `fingerprint()` that changes with it.
   `LoadFile` and `academy.Workspace` do this.
 - `cacheable = False`: the node runs each time.
+- `stage = "check"` (or `start`, `step`, `result`): the tag in the UI. Without it, a node with no input is a start and
+  the others are steps. `output_docs = {"wer": "the word error rate: 0 is perfect"}`: what each output holds, in a few
+  words. The UI shows these texts, and a test fails if an output has none.
 - A model parameter: `Param("model", "qwen3-tts-1.7b", role="voice")`. The node gets the whole entry of the model
   (`model["model"]`, `model["settings"]`), not only its id. `Param(..., needs="rate")` shows a setting only for a
   model with that feature. Call the model through `nodes/_adapters.py` (`speak`, `transcribe`, `accent`, `ask`).
@@ -165,7 +181,7 @@ playground/   the engine (engine.py), the node base class (node.py), the list of
               (server.py), the command line
 nodes/        the packs of nodes: 1 file is 1 pack. _academy.py and _adapters.py are helpers, not packs
 models.json   the team list of models (D5); models.local.json, not in Git, is the list of 1 person
-ui/           the page: index.html, app.js, style.css. No build step
+ui/           the page: index.html, app.js, style.css; the animated guide: learn.html, learn.js, learn.css. No build step
 graphs/       the graphs, 1 JSON file each
 tests/        the tests of the engine
 data/         not in Git: cache/ (the results of nodes) and runs/ (the records and the logs)

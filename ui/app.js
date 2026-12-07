@@ -27,6 +27,29 @@ const MEDIA = new Set(["FILE", "AUDIO", "VIDEO", "IMAGE"]);
 const compatible = (a, b) => a === b || a === "ANY" || b === "ANY" || (MEDIA.has(a) && MEDIA.has(b));
 const typeColor = t => `var(--t-${t}, #888)`;
 
+// What the colours and the words of the UI mean. The page, the hover cards and the guide use these texts.
+const TYPE_INFO = {
+  TEXT: "words: a line of narration, a prompt, a report", NUMBER: "a number: a length in seconds, a score",
+  JSON: "a set of named values: a report, the result of checks", FILE: "a file of any kind",
+  AUDIO: "a sound file (WAV)", VIDEO: "a video file (mp4)", IMAGE: "a picture (PNG)",
+  WORKSPACE: "a copy of the academy repository, for 1 video", ANY: "any type",
+};
+const CAT_INFO = {   // the colour of a pack is the colour of the type that it uses most
+  core: ["TEXT", "text, notes, a question to a writer, any command"],
+  media: ["VIDEO", "files: load, look at, cut, change the sound"],
+  voice: ["AUDIO", "speak a text, hear it back, check the words and the accent"],
+  academy: ["WORKSPACE", "the steps of the video kit of the academy"],
+};
+const catColor = c => typeColor((CAT_INFO[c] || ["ANY"])[0]);
+const STAGE_INFO = {
+  start: ["start", "gives the first data. It needs no input"],
+  step: ["step", "changes the data and gives it to the next node"],
+  check: ["check", "gives a score or a report: is the result good?"],
+  result: ["result", "gives a video or a picture to look at: an end of the pipeline"],
+};
+const typeDot = t => h("i", { class: "tdot", style: `--pc:${typeColor(t)}`, title: `${t}: ${TYPE_INFO[t] || ""}` });
+const stageTag = st => STAGE_INFO[st] ? h("span", { class: `stage st-${st}`, title: `${STAGE_INFO[st][0]}: ${STAGE_INFO[st][1]}` }, STAGE_INFO[st][0]) : null;
+
 const S = {
   specs: {}, errors: [], graph: null, sel: null, selLink: null, view: { x: 60, y: 40, k: 1 },
   run: null, dirty: false, runs: [], picked: new Set(), logTimer: null,
@@ -45,7 +68,7 @@ function addNode(type, x, y) {
   const sp = S.specs[type]; if (!sp) return;
   const params = {}; for (const p of sp.params) params[p.name] = p.default;
   const n = { id: newId(), type, params, pos: [Math.round(x), Math.round(y)] };
-  S.graph.nodes.push(n); S.sel = n.id; S.selLink = null; markDirty(); render();
+  S.graph.nodes.push(n); S.sel = n.id; S.selLink = null; markDirty(); render(); return n;
 }
 
 function removeNode(id) {
@@ -120,10 +143,10 @@ function renderNodes() {
       h("header", {}, h("span", { class: "dot" }), h("span", { class: "title" }, sp.title), h("span", { class: "nid" }, n.id)),
       (sp.inputs.length || sp.outputs.length) ? h("div", { class: "ports" },
         h("div", { class: "ins" }, sp.inputs.map(i => h("div", { class: `port in ${linkedIn.has(n.id + "." + i.name) ? "linked" : ""} ${i.optional ? "optional" : ""}`,
-          "data-port": i.name, "data-type": i.type, style: `--pc:${typeColor(i.type)}`, title: `${i.name}: ${i.type}${i.optional ? " (optional)" : ""}${i.doc ? "\n" + i.doc : ""}` },
+          "data-port": i.name, "data-type": i.type, style: `--pc:${typeColor(i.type)}`, title: `${i.name}: ${i.type}${i.optional ? " (optional)" : ""}${i.doc ? "\n" + i.doc : ""}\nClick: the nodes that can give it. Drag: a link.` },
           h("i"), h("span", {}, i.name)))),
         h("div", { class: "outs" }, sp.outputs.map(o => h("div", { class: `port out ${linkedOut.has(n.id + "." + o.name) ? "linked" : ""}`,
-          "data-port": o.name, "data-type": o.type, style: `--pc:${typeColor(o.type)}`, title: `${o.name}: ${o.type}` },
+          "data-port": o.name, "data-type": o.type, style: `--pc:${typeColor(o.type)}`, title: `${o.name}: ${o.type}${o.doc ? "\n" + o.doc : ""}\nClick: the nodes that can take it. Drag: a link.` },
           h("span", {}, o.name), h("i"))))) : null,
       summary.length ? h("div", { class: "summary" }, summary) : null,
       h("div", { class: `bar ${st && st.progress == null ? "indeterminate" : ""}` }, h("span", { style: st && st.progress != null ? `width:${Math.round(st.progress * 100)}%` : "" })));
@@ -169,11 +192,12 @@ canvas.addEventListener("pointerdown", e => {
     if (side === "in") {
       const ex = S.graph.links.find(l => l.to[0] === nid && l.to[1] === name);
       if (ex) {   // take the link from the input, to move it to a different input or to drop it
-        S.graph.links = S.graph.links.filter(l => l !== ex); markDirty(); renderNodes();
-        drag = { kind: "link", from: ex.from, type: port.dataset.type, a: portPos(ex.from[0], "out", ex.from[1]) };
+        const wasDirty = S.dirty; S.graph.links = S.graph.links.filter(l => l !== ex); markDirty(); renderNodes();
+        drag = { kind: "link", from: ex.from, type: port.dataset.type, a: portPos(ex.from[0], "out", ex.from[1]), taken: ex, port: [nid, name], wasDirty };
       } else drag = { kind: "link", to: [nid, name], type: port.dataset.type, a: portPos(nid, "in", name), reverse: true };
     } else drag = { kind: "link", from: [nid, name], type: port.dataset.type, a: portPos(nid, "out", name) };
-    drag.b = toWorld(e.clientX, e.clientY); renderWires(drag); markDrops(); return;
+    drag.b = toWorld(e.clientX, e.clientY); drag.sx = e.clientX; drag.sy = e.clientY; drag.side = side; drag.port ||= [nid, name];
+    renderWires(drag); markDrops(); return;
   }
   if (nodeEl) {
     const n = nodeById(nodeEl.dataset.id); S.sel = n.id; S.selLink = null;
@@ -208,6 +232,11 @@ window.addEventListener("pointerup", e => {
   const d = drag; drag = null; canvas.classList.remove("panning");
   if (d.kind === "pan" && !d.moved) { S.sel = null; S.selLink = null; render(); }
   if (d.kind === "node" && d.moved) markDirty();
+  if (d.kind === "link" && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 5) {   // a click on a port, not a drag
+    nodesEl.querySelectorAll(".drop-ok").forEach(p => p.classList.remove("drop-ok"));
+    if (d.taken) { S.graph.links.push(d.taken); S.dirty = d.wasDirty; }   // a click changes nothing
+    render(); openSuggest(d.side, d.port, d.type, e.clientX, e.clientY); return;
+  }
   if (d.kind === "link") {
     const port = document.elementFromPoint(e.clientX, e.clientY)?.closest(".port"), nodeEl = port?.closest(".node");
     nodesEl.querySelectorAll(".drop-ok").forEach(p => p.classList.remove("drop-ok"));
@@ -238,31 +267,135 @@ window.addEventListener("keydown", e => {
   const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName);
   if ((e.metaKey || e.ctrlKey) && e.key === "s") { e.preventDefault(); save(); return; }
   if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); runGraph(); return; }
+  if (e.key === "Escape") { closeModal(); closeSuggest(); endTour(); return; }
   if (typing) return;
   if ((e.metaKey || e.ctrlKey) && e.key === "d" && S.sel) { e.preventDefault(); duplicateNode(S.sel); return; }
   if (e.key === "Delete" || e.key === "Backspace") {
     if (S.sel) { e.preventDefault(); removeNode(S.sel); }
     else if (S.selLink != null) { e.preventDefault(); S.graph.links.splice(S.selLink, 1); S.selLink = null; markDirty(); render(); }
   }
-  if (e.key === "Escape") { closeModal(); }
   if (e.key === "f") fitView();
 });
 
+// ------------------------------------------------------------------ the suggestions: a click on a port
+
+function fits(side, type, sp) {   // the ports of a node type that a port of this type can link to
+  const ports = side === "out" ? sp.inputs : sp.outputs;
+  return ports.filter(p => side === "out" ? compatible(type, p.type) : compatible(p.type, type))
+    .map(p => ({ port: p, exact: p.type === type, any: p.type === "ANY" || type === "ANY" }));
+}
+
+function openSuggest(side, [nid, pname], type, cx, cy) {
+  closeSuggest(); hideCard();
+  const n = nodeById(nid), sp = spec(n), me = (side === "out" ? sp.outputs : sp.inputs).find(p => p.name === pname);
+  const rows = [];
+  for (const o of Object.values(S.specs)) {
+    if (o.type === "core.Note") continue;
+    for (const f of fits(side, type, o)) rows.push({ sp: o, ...f });
+  }
+  const order = { result: 0, check: 1, step: 2, start: 3 };
+  rows.sort((a, b) => (a.any - b.any) || (b.exact - a.exact) || (order[a.sp.stage] - order[b.sp.stage]) || a.sp.title.localeCompare(b.sp.title));
+  const place = (o, p) => {
+    closeSuggest();
+    const pos = side === "out" ? [n.pos[0] + 300, n.pos[1]] : [n.pos[0] - 300, n.pos[1]];
+    while (S.graph.nodes.some(x => Math.abs(x.pos[0] - pos[0]) < 120 && Math.abs(x.pos[1] - pos[1]) < 80)) pos[1] += 110;
+    const m = addNode(o.type, pos[0], pos[1]);
+    if (side === "out") connect([nid, pname], [m.id, p.name]); else connect([m.id, p.name], [nid, pname]);
+  };
+  const q = h("input", { type: "search", placeholder: "Find a node", "aria-label": "Find a node" });
+  const list = h("div", { class: "sg-list" });
+  const fill = () => {
+    list.textContent = ""; const t = q.value.toLowerCase(); let last = null;
+    for (const r of rows) {
+      if (t && !(r.sp.title + " " + r.sp.doc).toLowerCase().includes(t)) continue;
+      const group = r.any ? "Also: nodes that take any type" : (side === "out" ? "Nodes that take this" : "Nodes that give this");
+      if (group !== last) { list.append(h("p", { class: "lg-h" }, group)); last = group; }
+      list.append(h("button", { class: "sg-item", style: `border-left-color:${catColor(r.sp.category)}`,
+          onmouseenter: e => showCard(r.sp, e.currentTarget), onmouseleave: hideCard, onclick: () => { hideCard(); place(r.sp, r.port); } },
+        h("span", { class: "pal-title" }, r.sp.title), stageTag(r.sp.stage),
+        h("span", { class: "muted sg-port" }, side === "out" ? `→ ${r.port.name}` : `${r.port.name} →`)));
+    }
+    if (!list.children.length) list.append(h("p", { class: "hint" }, "No node fits."));
+  };
+  q.addEventListener("input", fill); fill();
+  const box = h("div", { class: "suggest", role: "dialog", "aria-label": "Nodes to link" },
+    h("div", { class: "sg-head" }, typeDot(type), h("b", {}, `${sp.title} · ${pname}`), " ", h("span", { class: "muted" }, `${side === "out" ? "output" : "input"}, ${type.toLowerCase()}`),
+      h("div", { class: "muted" }, (me && me.doc) || TYPE_INFO[type] || "")),
+    h("p", { class: "hint", style: "margin:4px 0" }, side === "out" ? "Click a node to add it after this one, with a link from this output." : "Click a node to add it before this one, with a link to this input."),
+    q, list);
+  document.body.append(box);
+  box.style.left = Math.min(cx + 8, innerWidth - box.offsetWidth - 8) + "px"; box.style.top = Math.max(8, Math.min(cy - 20, innerHeight - box.offsetHeight - 8)) + "px";
+  q.focus();
+  setTimeout(() => window.addEventListener("pointerdown", outside, true));
+}
+function outside(e) { if (!e.target.closest(".suggest") && !e.target.closest(".hovercard")) closeSuggest(); }
+function closeSuggest() { $(".suggest")?.remove(); hideCard(); window.removeEventListener("pointerdown", outside, true); }
+
 // ------------------------------------------------------------------ the palette
 
+let palStage = "";
+function renderLegend() {
+  const el = $("#legend"); el.textContent = "";
+  el.append(h("details", { open: localStorage.getItem("legend") === "open" ? true : null,
+      ontoggle: e => localStorage.setItem("legend", e.target.open ? "open" : "closed") },
+    h("summary", {}, "What the colours mean", h("div", { class: "lg-mini" }, Object.keys(CAT_INFO).map(c => h("span", {}, h("i", { class: "lg-bar", style: `background:${catColor(c)}` }), c)))),
+    h("p", { class: "lg-h" }, "The colour of a node: its pack"),
+    Object.entries(CAT_INFO).map(([c, [, d]]) => h("div", { class: "lg-row" }, h("i", { class: "lg-bar", style: `background:${catColor(c)}` }), h("span", {}, h("b", {}, c), ": ", d))),
+    h("p", { class: "lg-h" }, "The colour of a dot: the type of data"),
+    h("p", { class: "hint" }, "Dots on the left of a node are its inputs: what it needs. Dots on the right are its outputs: what it gives. A link goes from an output to an input of the same colour."),
+    Object.entries(TYPE_INFO).filter(([t]) => t !== "ANY").map(([t, d]) => h("div", { class: "lg-row" }, typeDot(t), h("span", {}, h("b", {}, t.toLowerCase()), ": ", d))),
+    h("p", { class: "hint" }, "A file, an audio, a video and a picture can all feed an input for a file."),
+    h("p", { class: "lg-h" }, "The tag: where the node goes in a pipeline"),
+    Object.entries(STAGE_INFO).map(([k, [, d]]) => h("div", { class: "lg-row" }, stageTag(k), h("span", {}, d))),
+    h("p", { class: "lg-h" }, "The dot in the title of a node: its status"),
+    [["var(--line)", "not run"], ["var(--run)", "running"], ["var(--ok)", "done"], ["var(--cached)", "from the cache: same key, so it did not run again"], ["var(--danger)", "failed"]]
+      .map(([c, d]) => h("div", { class: "lg-row" }, h("i", { class: "tdot full", style: `--pc:${c}` }), h("span", {}, d)))));
+}
+
+function portList(items, side) {
+  return h("ul", { class: "plist" }, items.map(x => h("li", {}, typeDot(x.type), h("b", {}, x.name), " ", h("span", { class: "muted" }, x.type.toLowerCase() + (x.optional ? ", optional" : "")),
+    (x.doc || TYPE_INFO[x.type]) ? h("div", { class: "muted" }, x.doc || TYPE_INFO[x.type]) : null)));
+}
+
+function nodeCard(sp) {   // what a node does, needs and gives: the hover card of the palette and of the suggestions
+  return h("div", { class: "ncard" },
+    h("div", { class: "ncard-h", style: `border-left-color:${catColor(sp.category)}` }, h("b", {}, sp.title), " ", stageTag(sp.stage)),
+    h("p", {}, sp.doc),
+    sp.inputs.length ? [h("p", { class: "lg-h" }, "Needs (inputs)"), portList(sp.inputs)] : h("p", { class: "muted" }, "Needs no input: it starts a pipeline."),
+    sp.outputs.length ? [h("p", { class: "lg-h" }, "Gives (outputs)"), portList(sp.outputs)] : h("p", { class: "muted" }, "Gives nothing."));
+}
+
+let hoverEl = null;
+function showCard(sp, anchor) {
+  hideCard(); const r = anchor.getBoundingClientRect();
+  hoverEl = h("div", { class: "hovercard" }, nodeCard(sp)); document.body.append(hoverEl);
+  const hh = hoverEl.offsetHeight; hoverEl.style.left = (r.right + 8) + "px"; hoverEl.style.top = Math.max(8, Math.min(innerHeight - hh - 8, r.top - 8)) + "px";
+}
+function hideCard() { hoverEl?.remove(); hoverEl = null; }
+
 function renderPalette() {
+  renderLegend();
   const q = $("#palette-search").value.toLowerCase(), list = $("#palette-list"); list.textContent = "";
+  list.append(h("div", { class: "stage-filter", role: "group", "aria-label": "Show the nodes of 1 stage" },
+    ["", "start", "step", "check", "result"].map(k => h("button", { class: palStage === k ? "on" : "", "aria-pressed": String(palStage === k),
+      title: k ? STAGE_INFO[k][1] : "all the nodes", onclick: () => { palStage = k; renderPalette(); } }, k || "all"))));
   const byCat = {};
   for (const sp of Object.values(S.specs)) {
     if (q && !(sp.title + " " + sp.type + " " + sp.doc).toLowerCase().includes(q)) continue;
+    if (palStage && sp.stage !== palStage) continue;
     (byCat[sp.category] ||= []).push(sp);
   }
   for (const cat of Object.keys(byCat).sort()) {
-    list.append(h("h3", {}, cat));
+    list.append(h("h3", { style: `border-left:4px solid ${catColor(cat)};padding-left:6px` }, cat));
     for (const sp of byCat[cat].sort((a, b) => a.title.localeCompare(b.title)))
-      list.append(h("button", { class: "pal-item", draggable: "true", title: sp.doc,
-        ondragstart: e => e.dataTransfer.setData("text/node-type", sp.type),
-        onclick: () => { const r = canvas.getBoundingClientRect(); const [x, y] = toWorld(r.left + r.width / 2, r.top + r.height / 3); addNode(sp.type, x - 90 + Math.random() * 40, y + Math.random() * 40); } }, sp.title));
+      list.append(h("button", { class: "pal-item", draggable: "true", style: `border-left-color:${catColor(sp.category)}`,
+        "aria-description": sp.doc,
+        onmouseenter: e => showCard(sp, e.currentTarget), onmouseleave: hideCard, onfocus: e => showCard(sp, e.currentTarget), onblur: hideCard,
+        ondragstart: e => { hideCard(); e.dataTransfer.setData("text/node-type", sp.type); },
+        onclick: () => { hideCard(); const r = canvas.getBoundingClientRect(); const [x, y] = toWorld(r.left + r.width / 2, r.top + r.height / 3); addNode(sp.type, x - 90 + Math.random() * 40, y + Math.random() * 40); } },
+        h("span", { class: "pal-title" }, sp.title),
+        h("span", { class: "pal-outs" }, sp.outputs.map(o => typeDot(o.type))),
+        sp.stage !== "step" ? stageTag(sp.stage) : null));
   }
   const pe = $("#pack-errors"); pe.textContent = "";
   for (const e of S.errors) pe.append(h("p", { class: "err" }, `The pack ${e.pack} did not load:`), h("pre", {}, e.error));
@@ -343,7 +476,8 @@ function renderInspector() {
   if (!n) return renderGraphInfo(el);
   const sp = spec(n);
   if (!sp) { el.append(h("h2", {}, n.type), h("p", { class: "err" }, "No such node type."), h("button", { class: "danger", onclick: () => removeNode(n.id) }, "Delete")); return; }
-  el.append(h("h2", {}, sp.title), h("div", { class: "type" }, `${sp.type} · ${n.id}`), sp.doc ? h("p", { class: "doc" }, sp.doc) : null);
+  el.append(h("h2", { style: `border-left:4px solid ${catColor(sp.category)};padding-left:8px` }, sp.title, " ", stageTag(sp.stage)),
+    h("div", { class: "type" }, `${sp.type} · ${n.id}`), sp.doc ? h("p", { class: "doc" }, sp.doc) : null);
   el.append(h("div", { class: "btn-row" },
     h("button", { class: "primary", onclick: () => runGraph({ targets: [n.id] }), title: "Run this node and the nodes it needs" }, "Run to here"),
     h("button", { onclick: () => runGraph({ targets: [n.id], fresh: [n.id] }), title: "Run this node again with no cache: for a new take of a voice" }, "Run again, no cache"),
@@ -355,7 +489,17 @@ function renderInspector() {
     const feats = mp ? new Set(mp.choices.find(c => c.value === (n.params[mp.name] || mp.default))?.features || []) : null;
     for (const p of sp.params) if (!p.needs || (feats && feats.has(p.needs))) el.append(paramField(n, p));
   }
-  if (sp.inputs.length) el.append(h("h3", {}, "Inputs"), h("dl", { class: "kv" }, sp.inputs.flatMap(i => [h("dt", {}, i.name), h("dd", {}, `${i.type}${i.optional ? " (optional)" : ""}${i.doc ? " · " + i.doc : ""}`)])));
+  const ioRow = (side, x) => {
+    const link = side === "in" ? S.graph.links.find(l => l.to[0] === n.id && l.to[1] === x.name) : null;
+    const outs = side === "out" ? S.graph.links.filter(l => l.from[0] === n.id && l.from[1] === x.name).length : 0;
+    return h("li", {}, typeDot(x.type), h("b", {}, x.name), " ", h("span", { class: "muted" }, x.type.toLowerCase() + (x.optional ? ", optional" : "")),
+      h("div", { class: "muted" }, x.doc || TYPE_INFO[x.type] || ""),
+      h("div", { class: "muted" }, side === "in" ? (link ? `from ${spec(nodeById(link.from[0]))?.title || link.from[0]} (${link.from[0]}) · ${link.from[1]}` : (x.optional ? "not linked: the node works without it" : "not linked: link it before you run")) : (outs ? `goes to ${outs} node${outs > 1 ? "s" : ""}` : "not used by a node yet")),
+      h("button", { class: "linkish", onclick: ev => { const r = ev.target.getBoundingClientRect(); openSuggest(side, [n.id, x.name], x.type, r.left, r.bottom); } },
+        side === "in" ? "Add a node that gives this…" : "Add a node that takes this…"));
+  };
+  if (sp.inputs.length) el.append(h("h3", {}, "Inputs: what it needs"), h("ul", { class: "plist" }, sp.inputs.map(i => ioRow("in", i))));
+  if (sp.outputs.length) el.append(h("h3", {}, "Outputs: what it gives"), h("ul", { class: "plist" }, sp.outputs.map(o => ioRow("out", o))));
   const st = nodeStatus(n.id);
   if (!st) { if (S.run) el.append(h("h3", {}, "Result"), h("p", { class: "hint" }, "This node is not in the run that is shown.")); return; }
   el.append(h("h3", {}, `Result of run ${S.run.id}`),
@@ -386,7 +530,10 @@ function renderGraphInfo(el) {
     h("dt", {}, "time"), h("dd", {}, S.run.seconds != null ? `${S.run.seconds} s` : "…"),
     Object.keys(S.run.overrides || {}).length ? [h("dt", {}, "values"), h("dd", {}, JSON.stringify(S.run.overrides))] : null),
     S.run.error ? h("pre", { class: "err" }, S.run.error) : null);
-  el.append(h("h3", {}, "How to use it"), h("ul", { class: "hint" },
+  el.append(h("h3", {}, "How to use it"), h("div", { class: "btn-row" },
+      h("button", { onclick: () => window.open("/ui/learn.html", "_blank") }, "Watch the guide"), h("button", { onclick: startTour }, "Take the tour")),
+    h("ul", { class: "hint" },
+    h("li", {}, "Click a dot on a node to see the nodes that fit it. Click one, and it is added with its link."),
     h("li", {}, "Click a node to set its parameters and to see its result: video, audio, pictures, the log."),
     h("li", {}, "A node with the same code, parameters and inputs does not run again: its result comes from the cache. Change 1 parameter, and only that node and the nodes after it run."),
     h("li", {}, "To compare 2 settings: Duplicate a node (⌘D) and change the copy, or use sweep on a parameter. Then open Runs and compare."),
@@ -667,6 +814,60 @@ function toast(msg, ms = 3500) {
   document.body.append(toastEl); const el = toastEl; setTimeout(() => el.remove(), ms);
 }
 
+// ------------------------------------------------------------------ the tour: the real parts of the page, 1 at a time
+
+const TOUR = [
+  ["#graph-select", "A graph", "This list opens a graph: a set of nodes and links, kept as 1 file in graphs/. Start with hello-voices."],
+  ["#legend", "The colours", "The colour of a node is its pack. The colour of a dot is the type of data. The tag says where the node goes: start, step, check or result. Hover a node in the list to see what it needs and what it gives."],
+  ["#palette-list", "The nodes", "Each node is 1 step. Click one to add it, or drag it to the canvas. The buttons at the top show only the start, step, check or result nodes."],
+  ["#canvas", "The canvas", "Dots on the left of a node are its inputs, dots on the right its outputs. Drag from an output to an input to link them. Click a dot to see the nodes that fit it."],
+  ["#inspector", "The inspector", "Click a node: its settings, its inputs and outputs, and its result (audio, video, pictures, the log) show here."],
+  ["#btn-run", "Run", "Run runs the graph in the order of the links. A node with the same code, settings and inputs as before does not run again: it comes from the cache (purple)."],
+  ["#btn-runs", "Runs", "Each run is kept. Select 2 runs and press Compare to watch or hear the 2 results side by side."],
+  ["#btn-models", "Models", "The list of the models that the nodes can use: writers, voices, transcribers, the accent check. Turn them on or off, test them, add one."],
+  ["#btn-learn", "Learn", "The animated guide, and this tour, are here."],
+];
+let tourAt = -1;
+function startTour() { closeModal(); closeSuggest(); tourAt = 0; showTour(); }
+function endTour() { if (tourAt < 0) return; tourAt = -1; $("#tour")?.remove(); localStorage.setItem("learnSeen", "1"); }
+function showTour() {
+  $("#tour")?.remove(); const [sel, title, text] = TOUR[tourAt], t = $(sel); if (!t) { tourAt++; return tourAt < TOUR.length ? showTour() : endTour(); }
+  const r = t.getBoundingClientRect(), pad = 6;
+  const hole = h("div", { class: "tour-hole", style: `left:${r.left - pad}px;top:${r.top - pad}px;width:${r.width + 2 * pad}px;height:${r.height + 2 * pad}px` });
+  const bub = h("div", { class: "tour-bubble", role: "dialog", "aria-label": title },
+    h("div", { class: "muted" }, `${tourAt + 1} of ${TOUR.length}`), h("h3", {}, title), h("p", {}, text),
+    h("div", { class: "btn-row" }, h("button", { onclick: endTour }, "End"), h("span", { class: "grow" }),
+      tourAt > 0 ? h("button", { onclick: () => { tourAt--; showTour(); } }, "Back") : null,
+      h("button", { class: "primary", onclick: () => { tourAt++; tourAt < TOUR.length ? showTour() : endTour(); } }, tourAt < TOUR.length - 1 ? "Next" : "Done")));
+  const wrap = h("div", { id: "tour" }, hole, bub); document.body.append(wrap);
+  const bw = bub.offsetWidth, bh = bub.offsetHeight;
+  let x = r.right + 14, y = r.top;
+  if (x + bw > innerWidth - 8) x = r.left - bw - 14;
+  if (x < 8) { x = Math.min(Math.max(8, r.left), innerWidth - bw - 8); y = r.bottom + 14; }
+  if (r.height > innerHeight * 0.6) y = r.top + 40;
+  bub.style.left = x + "px"; bub.style.top = Math.max(8, Math.min(y, innerHeight - bh - 8)) + "px";
+  bub.querySelector(".primary").focus();
+}
+window.addEventListener("resize", () => { if (tourAt >= 0) showTour(); });
+
+function welcome() {
+  if (localStorage.getItem("learnSeen")) return;
+  const card = h("div", { class: "welcome", role: "dialog", "aria-label": "New here?" },
+    h("h3", {}, "New here?"),
+    h("p", {}, "Watch the animated guide (about 6 minutes) to see how a video becomes a pipeline of nodes. Or take a short tour of this page."),
+    h("div", { class: "btn-row" },
+      h("button", { class: "primary", onclick: () => { card.remove(); localStorage.setItem("learnSeen", "1"); window.open("/ui/learn.html", "_blank"); } }, "Watch the guide"),
+      h("button", { onclick: () => { card.remove(); startTour(); } }, "Take the tour"),
+      h("button", { onclick: () => { card.remove(); localStorage.setItem("learnSeen", "1"); } }, "Not now")));
+  document.body.append(card);
+}
+$("#btn-learn").addEventListener("click", () => {
+  openModal(h("div", {}, h("h3", { style: "margin-top:0" }, "Learn the playground"),
+    h("p", {}, "The guide is an animation in 9 short chapters: what a node is, links and types, a run, the cache, the models, compare, the academy pipeline, and your first 10 minutes."),
+    h("div", { class: "btn-row" }, h("button", { class: "primary", onclick: () => { closeModal(); window.open("/ui/learn.html", "_blank"); } }, "Watch the guide"),
+      h("button", { onclick: startTour }, "Take the tour of this page"), h("button", { onclick: closeModal }, "Close"))));
+});
+
 // ------------------------------------------------------------------ start
 
 async function loadSpecs() {
@@ -677,8 +878,10 @@ window.addEventListener("beforeunload", e => { if (S.dirty) { e.preventDefault()
 
 (async () => {
   applyView(); await loadSpecs();
-  const names = await api("/api/graphs"), want = localStorage.getItem("graph");
+  const qs = new URLSearchParams(location.search), names = await api("/api/graphs"), want = qs.get("graph") || localStorage.getItem("graph");
   if (names.length) await openGraph(names.includes(want) ? want : (names.includes("hello-voices") ? "hello-voices" : names[0]));
   else { S.graph = emptyGraph(); render(); listGraphs("untitled"); }
   refreshRuns(); setInterval(() => { if (!$("#runs").hidden) refreshRuns(); }, 4000);
+  if (qs.has("graph") || qs.has("tour")) history.replaceState(null, "", "/");
+  if (qs.has("tour")) setTimeout(startTour, 300); else welcome();
 })();

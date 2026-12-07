@@ -93,6 +93,8 @@ class Workspace(Node):
            "academy never changes. With 'outputs', the copy also has the made voice and timings of the video, so that a "
            "test of the picture or the pace does not need a new voice.")
     outputs = {"workspace": "WORKSPACE"}
+    stage = "start"
+    output_docs = {"workspace": "a copy of the academy repository, for 1 video"}
     params = {"video": Param("text", "topics/token", choices=videos, suggest=True,
                              doc="A folder of build/series/ (pqc-brief, ep04), or topics/<id> for 1 topic of the syllabus."),
               "outputs": Param("bool", True, doc="Copy build/series/out/<video> too: the voice takes, timings.json, the video.")}
@@ -136,6 +138,7 @@ class Patch(Step):
            "for example engine_light.PACE in a scenes_light.py, or a rule in topics/WRITER.md.")
     inputs = {"workspace": Input("WORKSPACE"), "text": Input("TEXT", optional=True, doc="If linked, it replaces 'replace'.")}
     outputs = {"workspace": "WORKSPACE"}
+    output_docs = {"workspace": "the workspace, with the 1 file changed"}
     params = {"file": Param("text", "build/series/topics/WRITER.md", doc="The path in the repository. {video} is the folder of the video in build/series/."),
               "find": Param("text", "", multiline=True, doc="The text to find. It must be in the file 1 time. Empty: add 'replace' at the end of the file."),
               "replace": Param("text", "", multiline=True)}
@@ -162,6 +165,7 @@ class TopicBrief(Step):
     doc = "topics.py brief: the brief of 1 topic, from the syllabus (the topic, its type, its 3 questions, the earlier topics)."
     inputs = {"workspace": Input("WORKSPACE")}
     outputs = {"workspace": "WORKSPACE", "brief": "TEXT"}
+    output_docs = {"workspace": "the workspace, with the brief", "brief": "the brief: the topic, its type, its 3 questions"}
     params = {"path_to": Param("text", "llm", doc="TOPIC_PATH: the topic at the end of the learning path.")}
 
     def run(self, ctx, workspace, path_to):
@@ -176,6 +180,7 @@ class Write(Step):
            "check until it passes. It costs money and up to 50 minutes. With 'again' off, a topic with a script keeps it.")
     inputs = {"workspace": Input("WORKSPACE")}
     outputs = {"workspace": "WORKSPACE", "script": "TEXT"}
+    output_docs = {"workspace": "the workspace, with the new script and the picture parts", "script": "script.py: the beats and the words of the video"}
     params = {"model": Param("model", "claude-fable-5-2", role="writer", adapters=["claude-cli"], doc="TOPIC_MODEL: the model of the writers. The academy writers use the tools of claude -p, so only Claude models."),
               "again": Param("bool", False, doc="--force: write the topic from nothing."),
               "path_to": Param("text", "llm", doc="TOPIC_PATH.")}
@@ -193,6 +198,8 @@ class Revise(Step):
            "video is made again. It costs money.")
     inputs = {"workspace": Input("WORKSPACE"), "reason": Input("TEXT", optional=True)}
     outputs = {"workspace": "WORKSPACE", "video": "VIDEO"}
+    stage = "result"
+    output_docs = {"workspace": "the workspace, with the changed video", "video": "the new video (mp4), to watch"}
     params = {"reason_text": Param("text", "", multiline=True, doc="What to change, and why. A linked text wins."),
               "model": Param("model", "claude-fable-5-2", role="writer", adapters=["claude-cli"])}
 
@@ -209,6 +216,8 @@ class Check(Step):
            "video, check_light.py (12 frame requirements). A failed check does not stop the graph: read 'passed'.")
     inputs = {"workspace": Input("WORKSPACE")}
     outputs = {"workspace": "WORKSPACE", "report": "JSON", "passed": "TEXT"}
+    stage = "check"
+    output_docs = {"workspace": "the same workspace", "report": "the result of each check", "passed": "yes or no"}
     params = {"stop_on_fail": Param("bool", False, doc="Stop the graph when a check fails.")}
 
     def run(self, ctx, workspace, stop_on_fail):
@@ -230,6 +239,7 @@ class Voice(Step):
     inputs = {"workspace": Input("WORKSPACE"), "ref_audio": Input("AUDIO", optional=True, doc="REF_AUDIO: a different voice to copy."),
               "ref_text": Input("TEXT", optional=True, doc="The words of the clip; REF_TEMPO needs them.")}
     outputs = {"workspace": "WORKSPACE", "qc": "JSON"}
+    output_docs = {"workspace": "the workspace, with the new voice takes", "qc": "the checks of each take: its words and its accent"}
     params = {"model": Param("model", "qwen3-tts-1.7b", role="voice", where="academy_engine",
                              doc="The voice. The academy voice tool knows only the models with an academy engine (qwen3, drama3, breeze). The academy rule (D72): qwen3 for narration."),
               "beats": Param("text", "", doc="Only these beats, for example 'hook_00 how_02'. Empty: each beat."),
@@ -263,6 +273,7 @@ class Timing(Step):
            "take gets the placeholder voice (Kokoro), if it is installed.")
     inputs = {"workspace": Input("WORKSPACE")}
     outputs = {"workspace": "WORKSPACE", "timings": "JSON", "narration": "AUDIO"}
+    output_docs = {"workspace": "the workspace, with the new timings", "timings": "the start and the length of each beat", "narration": "the whole narration in 1 audio file, to listen to"}
     params = {"lead": Param("number", 0.45, step=0.05, doc="LEAD: seconds of quiet before the first word of a scene."),
               "gap": Param("number", 0.42, step=0.02, doc="GAP: seconds of quiet between 2 beats."),
               "tail": Param("number", 2.4, step=0.1, doc="TAIL: seconds of quiet after the last word of a scene.")}
@@ -284,6 +295,8 @@ class Preview(Step):
     doc = "A sheet of frames of 1 scene with no render: the last frame of each beat. Fast, to see a change to the pictures."
     inputs = {"workspace": Input("WORKSPACE")}
     outputs = {"workspace": "WORKSPACE", "image": "IMAGE"}
+    stage = "result"
+    output_docs = {"workspace": "the same workspace", "image": "a sheet with the last frame of each beat of 1 scene, to look at"}
     params = {"scene": Param("text", "hook", doc="The id of the scene in script.py, for example hook, what, how.")}
 
     def run(self, ctx, workspace, scene):
@@ -306,6 +319,8 @@ class Render(Step):
            "episode. Name scenes to make only those again.")
     inputs = {"workspace": Input("WORKSPACE")}
     outputs = {"workspace": "WORKSPACE", "video": "VIDEO"}
+    stage = "result"
+    output_docs = {"workspace": "the workspace, with the video", "video": "the finished video (mp4), to watch"}
     params = {"scenes": Param("text", "", doc="Only these scenes, for example 'hook how'. Empty: each scene."),
               "docs": Param("bool", True, doc="Write the captions and the descriptions too.")}
 
@@ -323,6 +338,8 @@ class QA(Step):
     doc = "qa.py: the lengths of the picture and the sound, the sync at the start of beats, and a sheet of 6 frames."
     inputs = {"workspace": Input("WORKSPACE")}
     outputs = {"workspace": "WORKSPACE", "report": "TEXT", "image": "IMAGE"}
+    stage = "check"
+    output_docs = {"workspace": "the same workspace", "report": "the lengths and the sync of the picture and the sound", "image": "a sheet of 6 frames"}
 
     def run(self, ctx, workspace):
         ws, m, video = self.begin(ctx, workspace)
@@ -336,6 +353,7 @@ class Narration(Node):
     doc = "The words of the narration of the video in the workspace: of 1 beat (for example hook_00), of 1 scene, or of all."
     inputs = {"workspace": Input("WORKSPACE")}
     outputs = {"text": "TEXT"}
+    output_docs = {"text": "the words of the narration"}
     params = {"beat": Param("text", "hook_00", doc="A beat (hook_00), a scene (hook), or empty for the whole narration.")}
 
     CODE = r'''
@@ -362,6 +380,7 @@ class TakeFile(Node):
     doc = "1 file of the workspace as an output, to listen to it, look at it or give it to a media node. {video} is out/<video>."
     inputs = {"workspace": Input("WORKSPACE")}
     outputs = {"file": "FILE"}
+    output_docs = {"file": "the file of the workspace"}
     params = {"path": Param("text", "build/series/out/{video}/audio/beats/hook_00.wav", doc="The path in the repository; a * takes the newest match.")}
 
     def run(self, ctx, workspace, path):

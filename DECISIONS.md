@@ -91,3 +91,21 @@ name a model by an id, and the record keeps the whole entry. The academy Voice n
 
 **What lost.** A free text box accepts any model with no step on the Models page. A model of a new family needs code
 in 2 places (`ADAPTERS` and `_adapters.py`).
+
+## D6 · 2026-12-07 · The node explains itself: a stage and a text for each output, in its class
+
+**Context.** Sasha did not understand how to use the playground, or what the nodes are. Sasha asked for an animated
+onboarding, colours in the node list with their meaning explained, inputs and outputs explained, a click on an
+output that suggests the nodes that take it, and a way to see which nodes give a final result.
+
+**Decision.** Each node class says its `stage` (start, step, check, result) and gives `output_docs`, a short text for
+each output. The page uses them in the node list (a tag, the type dots of the outputs, a hover card), in the inspector,
+and in the list that opens on a click on a port: the nodes that fit, with the results and the checks first. The
+colour of a pack is the colour of the type that it uses most, so 1 set of colours has 1 meaning. An animated guide
+(`ui/learn.html`, no library) and a tour of the real page teach the rest. A test makes sure that each output has a text.
+
+**Consequences.** A new node needs 1 or 2 more lines. The explanations stay next to the code that they explain.
+
+**What lost.** The stage and the texts are in the source of the class, so this change gave each node a new key (D4):
+the first run after it runs each node again, 1 time. A separate file of texts would not change the keys, but it
+would go out of date when a node changes.

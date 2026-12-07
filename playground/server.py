@@ -130,6 +130,7 @@ class H(BaseHTTPRequestHandler):
         u = urllib.parse.urlparse(self.path); p, q = u.path, urllib.parse.parse_qs(u.query)
         try:
             if p == "/" or p == "/index.html": return self.send_file(os.path.join(UI, "index.html"))
+            if p == "/learn": return self.send_file(os.path.join(UI, "learn.html"))
             if p.startswith("/ui/"):
                 f = os.path.join(UI, p[4:])
                 return self.send_file(f) if inside(f, UI) else self.err(403, "outside ui/")

@@ -175,6 +175,11 @@ class Packs(unittest.TestCase):
         self.assertIn("academy.Workspace", reg); self.assertNotIn("academy.Step", reg)
         for g in os.listdir(os.path.join(root, "graphs")):
             self.assertEqual(E.validate(json.load(open(os.path.join(root, "graphs", g)))), [], g)
+        # the UI explains each node: a stage that it knows, and a text for each output
+        for t, cls in reg.items():
+            sp = cls.spec()
+            self.assertIn(sp["stage"], ("start", "step", "check", "result", "note"), t)
+            for o in sp["outputs"]: self.assertTrue(o["doc"], f"{t}.{o['name']} has no text in output_docs")
 
 
 if __name__ == "__main__":

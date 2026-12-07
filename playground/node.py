@@ -89,6 +89,9 @@ class Node:
     cacheable = True      # False: the node runs each time, for example when it reads the clock
     inputs = {}           # name -> Input
     outputs = {}          # name -> type
+    output_docs = {}      # name -> what the output holds, in a few words (shown in the UI)
+    stage = None          # start (gives the first data), step, check (gives a score or a report), result (a video
+                          # or a picture to look at), note. None: start if the node has no inputs, else step
     params = {}           # name -> Param
     type = None           # set when the pack loads: "<pack>.<ClassName>"
     source_hash = ""      # set when the pack loads: a change to the code of the class changes the cache key
@@ -107,7 +110,8 @@ class Node:
         return {"type": cls.type, "title": cls.title or cls.__name__, "category": cls.category, "doc": cls.doc,
                 "cacheable": cls.cacheable,
                 "inputs": [{"name": n, "type": i.type, "doc": i.doc, "optional": i.optional} for n, i in cls.inputs.items()],
-                "outputs": [{"name": n, "type": t} for n, t in cls.outputs.items()],
+                "stage": cls.stage or ("step" if cls.inputs else "start"),
+                "outputs": [{"name": n, "type": t, "doc": cls.output_docs.get(n, "")} for n, t in cls.outputs.items()],
                 "params": [p.spec(n) for n, p in cls.params.items()]}
 
     @classmethod
