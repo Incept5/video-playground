@@ -1,0 +1,330 @@
+{
+ "name": "academy-voice-ab",
+ "nodes": [
+  {
+   "id": "n0",
+   "type": "core.Note",
+   "params": {
+    "text": "2 ways to voice 1 real beat of a topic, side by side: the academy clip copied as it is (A), and the clip 1.2 times faster with its words, so that the model also copies the pace (B, the method of D103). Whisper and the accent classifier check each take. 'Run again, no cache' on a voice node gives a new take."
+   },
+   "pos": [
+    40,
+    -190
+   ]
+  },
+  {
+   "id": "n1",
+   "type": "academy.Workspace",
+   "params": {
+    "video": "topics/token",
+    "outputs": false
+   },
+   "pos": [
+    40,
+    40
+   ]
+  },
+  {
+   "id": "n2",
+   "type": "academy.Narration",
+   "params": {
+    "beat": "hook_00"
+   },
+   "pos": [
+    320,
+    40
+   ]
+  },
+  {
+   "id": "n3",
+   "type": "media.LoadFile",
+   "params": {
+    "path": "~/dev/i5-ai-academy/voice/samples/drama3-voice1.wav"
+   },
+   "pos": [
+    40,
+    260
+   ]
+  },
+  {
+   "id": "n4",
+   "type": "media.Tempo",
+   "params": {
+    "factor": 1.2
+   },
+   "pos": [
+    320,
+    300
+   ]
+  },
+  {
+   "id": "n5",
+   "type": "core.ReadText",
+   "params": {},
+   "pos": [
+    320,
+    440
+   ]
+  },
+  {
+   "id": "n6",
+   "type": "voice.MlxTTS",
+   "params": {
+    "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+    "lang_code": "en",
+    "voice": "",
+    "extra": "{}"
+   },
+   "pos": [
+    640,
+    -20
+   ]
+  },
+  {
+   "id": "n7",
+   "type": "voice.MlxTTS",
+   "params": {
+    "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+    "lang_code": "en",
+    "voice": "",
+    "extra": "{}"
+   },
+   "pos": [
+    640,
+    240
+   ]
+  },
+  {
+   "id": "n8",
+   "type": "voice.Transcribe",
+   "params": {
+    "model": "mlx-community/whisper-large-v3-turbo"
+   },
+   "pos": [
+    960,
+    -60
+   ]
+  },
+  {
+   "id": "n9",
+   "type": "voice.WordError",
+   "params": {},
+   "pos": [
+    1260,
+    -60
+   ]
+  },
+  {
+   "id": "n10",
+   "type": "voice.Accent",
+   "params": {},
+   "pos": [
+    960,
+    100
+   ]
+  },
+  {
+   "id": "n11",
+   "type": "voice.Transcribe",
+   "params": {
+    "model": "mlx-community/whisper-large-v3-turbo"
+   },
+   "pos": [
+    960,
+    240
+   ]
+  },
+  {
+   "id": "n12",
+   "type": "voice.WordError",
+   "params": {},
+   "pos": [
+    1260,
+    240
+   ]
+  },
+  {
+   "id": "n13",
+   "type": "voice.Accent",
+   "params": {},
+   "pos": [
+    960,
+    400
+   ]
+  },
+  {
+   "id": "n14",
+   "type": "media.LoadFile",
+   "params": {
+    "path": "~/dev/i5-ai-academy/voice/samples/drama3-voice1.txt"
+   },
+   "pos": [
+    40,
+    440
+   ]
+  }
+ ],
+ "links": [
+  {
+   "from": [
+    "n1",
+    "workspace"
+   ],
+   "to": [
+    "n2",
+    "workspace"
+   ]
+  },
+  {
+   "from": [
+    "n2",
+    "text"
+   ],
+   "to": [
+    "n6",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "n3",
+    "file"
+   ],
+   "to": [
+    "n6",
+    "ref_audio"
+   ]
+  },
+  {
+   "from": [
+    "n2",
+    "text"
+   ],
+   "to": [
+    "n7",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "n3",
+    "file"
+   ],
+   "to": [
+    "n4",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "n4",
+    "audio"
+   ],
+   "to": [
+    "n7",
+    "ref_audio"
+   ]
+  },
+  {
+   "from": [
+    "n14",
+    "file"
+   ],
+   "to": [
+    "n5",
+    "file"
+   ]
+  },
+  {
+   "from": [
+    "n5",
+    "text"
+   ],
+   "to": [
+    "n7",
+    "ref_text"
+   ]
+  },
+  {
+   "from": [
+    "n6",
+    "audio"
+   ],
+   "to": [
+    "n8",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "n8",
+    "text"
+   ],
+   "to": [
+    "n9",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "n2",
+    "text"
+   ],
+   "to": [
+    "n9",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "n6",
+    "audio"
+   ],
+   "to": [
+    "n10",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "n7",
+    "audio"
+   ],
+   "to": [
+    "n11",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "n11",
+    "text"
+   ],
+   "to": [
+    "n12",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "n2",
+    "text"
+   ],
+   "to": [
+    "n12",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "n7",
+    "audio"
+   ],
+   "to": [
+    "n13",
+    "audio"
+   ]
+  }
+ ],
+ "sweep": {}
+}

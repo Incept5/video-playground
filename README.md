@@ -1,0 +1,139 @@
+# Video playground
+
+A place to build a video pipeline as a graph of nodes, run it, and compare the results. The aim is the best
+explainer videos for Incept5 Academy: test a different model, a different voice, a different pace or a new step,
+and see and hear the result next to the result of before.
+
+The playground does not copy the video kit of the Academy. It runs the kit of
+[`Incept5/i5-ai-academy`](https://github.com/Incept5/i5-ai-academy) (`build/series/`, `voice/`) as nodes, in a
+copy of that repository, so a test never changes your working copy of the Academy (D3 in `DECISIONS.md`).
+
+```
+python3 -m playground serve          # then http://127.0.0.1:8188
+```
+
+It needs Python 3.10 or later and ffmpeg. The playground itself uses only the Python standard library: there is
+nothing to install. The academy nodes and the voice nodes use the Python of the Academy kit
+(`$ACADEMY_ROOT/.venv-tts/bin/python`, with mlx-audio, mlx-whisper and skia). `ACADEMY_ROOT` is
+`~/dev/i5-ai-academy` if you do not set it.
+
+## The words
+
+- **A node** is 1 step: 1 Python class in a file of `nodes/`. It has inputs, outputs and parameters.
+- **A link** takes 1 output of a node to 1 input of a different node. Each value has a type (below).
+- **A graph** is a set of nodes and links, kept as 1 JSON file in `graphs/`.
+- **A run** is 1 execution of a graph. Each run is recorded in `data/runs/<run id>/run.json`: the graph as it
+  was, and the status, time, outputs and log of each node.
+- **The key** of a node is a hash of its code, its parameters and the keys of the nodes before it. If the key is
+  the same as in an earlier run, the node does not run again: its result comes from the cache
+  (`data/cache/<key>/`). Change 1 parameter, and only that node and the nodes after it run.
+- **A sweep** runs 1 graph once for each value of a parameter, or for each combination of the values of 2 or more.
+- **A workspace** is a copy of the Academy repository (its code, not its media or `.git`). Each academy step gets a
+  workspace, copies it, and runs its command in the copy. On APFS the copy costs no space until a file changes.
+
+The types: `TEXT`, `NUMBER`, `JSON`, `FILE`, `AUDIO`, `VIDEO`, `IMAGE`, `WORKSPACE` and `ANY`. A file type holds
+the absolute path of a file. A media type (`FILE`, `AUDIO`, `VIDEO`, `IMAGE`) can feed any media input.
+
+## The UI
+
+| Part | What it does |
+|---|---|
+| The palette (left) | The node types, by pack. Click one, or drag it to the canvas |
+| The canvas | Drag from an output (right side of a node) to an input (left side). Drag a link off an input to remove it. Drag the background to move, scroll to zoom, F to fit |
+| The inspector (right) | The parameters of the node that is selected, and its result in the run that is shown: video, audio, pictures, JSON, the log. "Run to here" runs the node and the nodes it needs. "Run again, no cache" gives a new take of a voice |
+| Sweep | The button "sweep" beside a parameter. Give the values with commas between them. Run makes 1 run for each value |
+| Runs | The list of runs. Click a run to show its status on the canvas. Select 2 and press Compare: for each node with a different result, the 2 sets of parameters and the 2 results side by side, to watch and to listen |
+
+Keys: ⌘S save, ⌘Enter run, ⌘D duplicate (the copy keeps the same inputs: a second branch to compare), Delete
+removes the node or the link that is selected.
+
+The runs execute 1 after the other: a voice or a render uses the whole machine.
+
+## The graphs
+
+| Graph | What it shows | Time |
+|---|---|---|
+| `hello-voices` | 1 line spoken by macOS say and by Qwen3-TTS copying the Academy voice. Whisper hears each take back, and Word error compares it with the script | About 10 seconds |
+| `academy-pace` | A made video (`pqc-brief`) with new pauses: Timing, the frame check, a preview of 1 scene, then the render | 5 seconds to the preview; about 10 minutes for the full render |
+| `academy-voice-ab` | 1 real beat of a topic, voiced 2 ways: the Academy clip as it is, and the clip 1.2 times faster with its words (the method of D103 of the Academy). Whisper and the accent classifier check each take | About 1 minute |
+| `academy-topic` | The topic pipeline of the Academy, 1 node for each step: brief, write, check, voice, timing, render, QA | 15 to 70 minutes. Write costs money if the topic has no script yet |
+
+## The nodes
+
+```
+python3 -m playground nodes          # each node type, with its inputs, outputs and parameters
+```
+
+| Pack | Nodes |
+|---|---|
+| `core` | Text, Note, Template, ReadText, Shell command (any command, for a step that has no node yet) |
+| `media` | Load file, Probe, Contact sheet, Frame, Extract audio, Mux, Tempo, Loudness |
+| `voice` | macOS say, MLX voice model (any model of mlx-audio), Transcribe (Whisper), Word error, Accent |
+| `academy` | Workspace, Patch (change 1 file of the workspace), Topic brief, Write, Revise, Check, Voice, Timing, Preview, Render, QA, Narration, File of workspace |
+
+`Patch` is for a test that has no parameter: for example `engine_light.PACE` in a `scenes_light.py`, or a rule in
+`topics/WRITER.md`. It changes only the copy in the workspace.
+
+## Write a node
+
+1 file in `nodes/` is 1 pack. A class that extends `Node` is 1 node type. Press "Reload nodes" in the UI after a
+change: there is no need to stop the server.
+
+```python
+from playground.node import Input, Node, Param
+
+class Louder(Node):
+    category = "media"
+    doc = "An audio file made louder by a number of decibels."
+    inputs = {"audio": Input("AUDIO")}
+    outputs = {"audio": "AUDIO"}
+    params = {"db": Param("number", 3.0, step=0.5)}
+
+    def run(self, ctx, audio, db):
+        out = ctx.path("louder.wav")                      # each file goes in the folder of the node
+        ctx.sh(["ffmpeg", "-y", "-i", audio, "-af", f"volume={db}dB", out])   # the output goes to the log
+        return {"audio": out}
+```
+
+- `ctx.path(name)`: a path in the folder of the node. A node writes only there.
+- `ctx.sh(cmd, cwd=, env=)`: runs a command, sends its output to the log, and stops it if the run stops. It raises
+  an error if the command fails.
+- `ctx.log(text)` and `ctx.progress(fraction, note)`: shown in the inspector.
+- A change to the code of the class gives the node a new key, so it runs again. A change to a helper outside the
+  class does not: add 1 to `version` in the class.
+- A node that reads a thing outside the graph (a file on disk) gives a `fingerprint()` that changes with it.
+  `LoadFile` and `academy.Workspace` do this.
+- `cacheable = False`: the node runs each time.
+- `PLAYGROUND_NODES` adds more folders of packs, with `:` between them.
+
+## The command line
+
+```
+python3 -m playground run graphs/academy-pace.json --to n4                 # only n4 and the nodes it needs
+python3 -m playground run graphs/academy-pace.json --sweep n2.tail=1.2,2.4  # 2 runs
+python3 -m playground run graphs/hello-voices.json --set n2.voice=Serena --fresh n4
+python3 -m playground runs
+python3 -m playground compare <run id> <run id>
+python3 -m unittest                                                         # the tests of the engine
+```
+
+## The map of the repository
+
+```
+playground/   the engine (engine.py), the node base class (node.py), the server (server.py), the command line
+nodes/        the packs of nodes: 1 file is 1 pack. _academy.py is a helper, not a pack
+ui/           the page: index.html, app.js, style.css. No build step
+graphs/       the graphs, 1 JSON file each
+tests/        the tests of the engine
+data/         not in Git: cache/ (the results of nodes) and runs/ (the records and the logs)
+```
+
+## What the playground does not do
+
+- It does not put a result back in the Academy. A result to keep goes back by hand, and the rules of the Academy
+  (`CHANGELOG.md`, `DECISIONS.md`) apply to it there.
+- It does not delete old results. `data/` grows; delete `data/cache` to start again (the runs then show results
+  that are not on disk).
+- It listens on 127.0.0.1 only, and it has no accounts. Do not open its port to a network.
+- A node runs its command with your permissions. A graph from a different person can run any command (the node
+  Shell command): read a graph before you run it.

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Video playground</title>
+<link rel="stylesheet" href="/ui/style.css">
+</head>
+<body>
+<header id="top">
+  <strong class="brand">Video playground</strong>
+  <label class="field-inline">Graph
+    <select id="graph-select" aria-label="Open a graph"></select>
+  </label>
+  <button id="btn-new" title="A new, empty graph">New</button>
+  <button id="btn-save" title="Save the graph (⌘S)">Save</button>
+  <button id="btn-saveas" title="Save the graph with a new name">Save as</button>
+  <span class="sep"></span>
+  <button id="btn-run" class="primary" title="Run each node (⌘Enter)">Run</button>
+  <button id="btn-stop" title="Stop the run that is shown" disabled>Stop</button>
+  <span id="run-status" class="status-text" aria-live="polite"></span>
+  <span class="grow"></span>
+  <button id="btn-fit" title="Show the whole graph (F)">Fit</button>
+  <button id="btn-runs" title="The runs, and the compare view">Runs</button>
+  <button id="btn-reload" title="Import the node packs again, after you change a file of nodes/">Reload nodes</button>
+</header>
+
+<aside id="palette" aria-label="Nodes">
+  <input id="palette-search" type="search" placeholder="Find a node" aria-label="Find a node">
+  <div id="pack-errors"></div>
+  <div id="palette-list"></div>
+  <p class="hint">Click a node, or drag it to the canvas.</p>
+</aside>
+
+<main id="canvas" tabindex="0" aria-label="The graph">
+  <div id="world">
+    <svg id="wires" width="1" height="1"></svg>
+    <div id="nodes"></div>
+  </div>
+  <div id="canvas-hint">Drag from an output (right) to an input (left) to link 2 nodes. Drag the background to move, scroll to zoom.</div>
+</main>
+
+<aside id="inspector" aria-label="Inspector"></aside>
+
+<section id="runs" hidden aria-label="Runs">
+  <div class="runs-bar">
+    <strong>Runs</strong>
+    <button id="btn-compare" disabled>Compare the 2 selected runs</button>
+    <span class="grow"></span>
+    <button id="btn-runs-close" aria-label="Close the runs">Close</button>
+  </div>
+  <div id="runs-list"></div>
+</section>
+
+<div id="modal" hidden role="dialog" aria-modal="true"><div class="modal-box" id="modal-box"></div></div>
+<script src="/ui/app.js"></script>
+</body>
+</html>

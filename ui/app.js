@@ -1,0 +1,563 @@
+// The UI of the video playground: a node editor, an inspector, the runs and the compare view. No build step.
+"use strict";
+
+const $ = (s, el = document) => el.querySelector(s);
+const h = (tag, attrs = {}, ...kids) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (k === "class") e.className = v;
+    else if (k === "style") e.style.cssText = v;
+    else e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const k of kids.flat(Infinity)) if (k != null && k !== false) e.append(k.nodeType ? k : String(k));
+  return e;
+};
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, { method: opts.method || (opts.body ? "POST" : "GET"),
+    headers: { "Content-Type": "application/json" }, body: opts.body ? JSON.stringify(opts.body) : undefined });
+  const j = (r.headers.get("content-type") || "").includes("json") ? await r.json() : await r.text();
+  if (!r.ok) { const e = new Error((j && j.error) || r.statusText); e.data = j; throw e; }
+  return j;
+}
+
+const MEDIA = new Set(["FILE", "AUDIO", "VIDEO", "IMAGE"]);
+const compatible = (a, b) => a === b || a === "ANY" || b === "ANY" || (MEDIA.has(a) && MEDIA.has(b));
+const typeColor = t => `var(--t-${t}, #888)`;
+
+const S = {
+  specs: {}, errors: [], graph: null, sel: null, selLink: null, view: { x: 60, y: 40, k: 1 },
+  run: null, dirty: false, runs: [], picked: new Set(), logTimer: null,
+};
+
+// ------------------------------------------------------------------ the graph
+
+function emptyGraph(name = "untitled") { return { name, nodes: [], links: [], sweep: {} }; }
+function nodeById(id) { return S.graph.nodes.find(n => n.id === id); }
+function spec(n) { return S.specs[n.type]; }
+function newId() { let i = 1; const ids = new Set(S.graph.nodes.map(n => n.id)); while (ids.has("n" + i)) i++; return "n" + i; }
+function markDirty() { S.dirty = true; updateTitle(); }
+function updateTitle() { document.title = `${S.dirty ? "• " : ""}${S.graph.name} · Video playground`; $("#btn-save").textContent = S.dirty ? "Save •" : "Save"; }
+
+function addNode(type, x, y) {
+  const sp = S.specs[type]; if (!sp) return;
+  const params = {}; for (const p of sp.params) params[p.name] = p.default;
+  const n = { id: newId(), type, params, pos: [Math.round(x), Math.round(y)] };
+  S.graph.nodes.push(n); S.sel = n.id; S.selLink = null; markDirty(); render();
+}
+
+function removeNode(id) {
+  S.graph.nodes = S.graph.nodes.filter(n => n.id !== id);
+  S.graph.links = S.graph.links.filter(l => l.from[0] !== id && l.to[0] !== id);
+  for (const k of Object.keys(S.graph.sweep || {})) if (k.startsWith(id + ".")) delete S.graph.sweep[k];
+  if (S.sel === id) S.sel = null; markDirty(); render();
+}
+
+function duplicateNode(id) {
+  const n = nodeById(id); if (!n) return;
+  const c = JSON.parse(JSON.stringify(n)); c.id = newId(); c.pos = [n.pos[0] + 40, n.pos[1] + 160];
+  S.graph.nodes.push(c);
+  // the copy gets the same inputs, so that it is a second branch from the same place: an A/B test in 1 run
+  for (const l of S.graph.links.filter(l => l.to[0] === id)) S.graph.links.push({ from: [...l.from], to: [c.id, l.to[1]] });
+  S.sel = c.id; markDirty(); render();
+}
+
+function connect(from, to) {
+  const a = nodeById(from[0]), b = nodeById(to[0]); if (!a || !b || a === b) return;
+  const ot = spec(a).outputs.find(o => o.name === from[1]).type, it = spec(b).inputs.find(i => i.name === to[1]).type;
+  if (!compatible(ot, it)) return toast(`${ot} cannot feed ${it}`);
+  S.graph.links = S.graph.links.filter(l => !(l.to[0] === to[0] && l.to[1] === to[1]));
+  S.graph.links.push({ from, to }); markDirty(); render();
+}
+
+// ------------------------------------------------------------------ the canvas
+
+const canvas = $("#canvas"), world = $("#world"), wires = $("#wires"), nodesEl = $("#nodes");
+function applyView() { world.style.transform = `translate(${S.view.x}px,${S.view.y}px) scale(${S.view.k})`; canvas.style.backgroundPosition = `${S.view.x}px ${S.view.y}px`; canvas.style.backgroundSize = `${22 * S.view.k}px ${22 * S.view.k}px`; }
+function fitView() {
+  if (!S.graph.nodes.length) { S.view = { x: 60, y: 40, k: 1 }; applyView(); return; }
+  const els = [...nodesEl.querySelectorAll(".node")];
+  const xs = S.graph.nodes.map(n => n.pos[0]), ys = S.graph.nodes.map(n => n.pos[1]);
+  const x2 = Math.max(...S.graph.nodes.map((n, i) => n.pos[0] + (els[i]?.offsetWidth || 220)));
+  const y2 = Math.max(...S.graph.nodes.map((n, i) => n.pos[1] + (els[i]?.offsetHeight || 120)));
+  const r = canvas.getBoundingClientRect(), pad = 40, x1 = Math.min(...xs), y1 = Math.min(...ys);
+  const k = Math.min(1, Math.max(0.3, Math.min((r.width - 2 * pad) / (x2 - x1), (r.height - 2 * pad) / (y2 - y1))));
+  S.view = { k, x: pad - x1 * k + Math.max(0, (r.width - 2 * pad - (x2 - x1) * k) / 2), y: pad - y1 * k };
+  applyView(); renderWires();
+}
+function toWorld(cx, cy) { const r = canvas.getBoundingClientRect(); return [(cx - r.left - S.view.x) / S.view.k, (cy - r.top - S.view.y) / S.view.k]; }
+
+function nodeStatus(id) { return S.run && S.run.nodes[id] ? S.run.nodes[id] : null; }
+
+function render() { renderNodes(); renderWires(); renderInspector(); updateTitle(); }
+
+function renderNodes() {
+  nodesEl.textContent = "";
+  const linkedIn = new Set(S.graph.links.map(l => l.to.join("."))), linkedOut = new Set(S.graph.links.map(l => l.from.join(".")));
+  for (const n of S.graph.nodes) {
+    const sp = spec(n), st = nodeStatus(n.id);
+    if (!sp) {
+      nodesEl.append(h("div", { class: "node st-failed", "data-id": n.id, style: `left:${n.pos[0]}px;top:${n.pos[1]}px` },
+        h("header", {}, h("span", { class: "dot" }), h("span", { class: "title" }, n.type), h("span", { class: "nid" }, n.id)),
+        h("div", { class: "summary" }, "No such node type. Did a pack fail to load?")));
+      continue;
+    }
+    if (n.type === "core.Note") {
+      nodesEl.append(h("div", { class: `node note ${S.sel === n.id ? "selected" : ""}`, "data-id": n.id, style: `left:${n.pos[0]}px;top:${n.pos[1]}px` },
+        h("header", {}, h("span", { class: "title" }, "Note"), h("span", { class: "nid" }, n.id)), h("div", { class: "note-text" }, n.params?.text || "")));
+      continue;
+    }
+    const summary = sp.params.filter(p => n.params?.[p.name] !== undefined && n.params[p.name] !== "" && !p.multiline)
+      .slice(0, 3).map(p => h("div", {}, `${p.name}: ${fmtVal(n.params[p.name])}`));
+    const sweepKeys = Object.keys(S.graph.sweep || {}).filter(k => k.startsWith(n.id + "."));
+    if (sweepKeys.length) summary.unshift(h("div", { style: "color:var(--warn)" }, `sweep: ${sweepKeys.map(k => k.split(".")[1]).join(", ")}`));
+    const el = h("div", { class: `node cat-${sp.category} ${S.sel === n.id ? "selected" : ""} ${st ? "st-" + st.status : ""}`,
+        "data-id": n.id, style: `left:${n.pos[0]}px;top:${n.pos[1]}px`, title: st && st.error ? st.error.slice(0, 400) : "" },
+      h("header", {}, h("span", { class: "dot" }), h("span", { class: "title" }, sp.title), h("span", { class: "nid" }, n.id)),
+      (sp.inputs.length || sp.outputs.length) ? h("div", { class: "ports" },
+        h("div", { class: "ins" }, sp.inputs.map(i => h("div", { class: `port in ${linkedIn.has(n.id + "." + i.name) ? "linked" : ""} ${i.optional ? "optional" : ""}`,
+          "data-port": i.name, "data-type": i.type, style: `--pc:${typeColor(i.type)}`, title: `${i.name}: ${i.type}${i.optional ? " (optional)" : ""}${i.doc ? "\n" + i.doc : ""}` },
+          h("i"), h("span", {}, i.name)))),
+        h("div", { class: "outs" }, sp.outputs.map(o => h("div", { class: `port out ${linkedOut.has(n.id + "." + o.name) ? "linked" : ""}`,
+          "data-port": o.name, "data-type": o.type, style: `--pc:${typeColor(o.type)}`, title: `${o.name}: ${o.type}` },
+          h("span", {}, o.name), h("i"))))) : null,
+      summary.length ? h("div", { class: "summary" }, summary) : null,
+      h("div", { class: `bar ${st && st.progress == null ? "indeterminate" : ""}` }, h("span", { style: st && st.progress != null ? `width:${Math.round(st.progress * 100)}%` : "" })));
+    nodesEl.append(el);
+  }
+}
+
+function portPos(nid, side, name) {
+  const el = nodesEl.querySelector(`.node[data-id="${CSS.escape(nid)}"] .port.${side}[data-port="${CSS.escape(name)}"] i`);
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  return toWorld(r.left + r.width / 2, r.top + r.height / 2);
+}
+
+function curve(a, b) { const dx = Math.max(40, Math.abs(b[0] - a[0]) / 2); return `M${a[0]},${a[1]} C${a[0] + dx},${a[1]} ${b[0] - dx},${b[1]} ${b[0]},${b[1]}`; }
+
+function renderWires(temp) {
+  wires.textContent = "";
+  const ns = "http://www.w3.org/2000/svg";
+  S.graph.links.forEach((l, i) => {
+    const a = portPos(l.from[0], "out", l.from[1]), b = portPos(l.to[0], "in", l.to[1]); if (!a || !b) return;
+    const n = nodeById(l.from[0]), t = spec(n)?.outputs.find(o => o.name === l.from[1])?.type || "ANY";
+    const p = document.createElementNS(ns, "path"); p.setAttribute("d", curve(a, b)); p.setAttribute("stroke", typeColor(t));
+    if (S.selLink === i) p.classList.add("sel");
+    const hit = document.createElementNS(ns, "path"); hit.setAttribute("d", curve(a, b)); hit.classList.add("hit");
+    hit.addEventListener("pointerdown", e => { e.stopPropagation(); S.selLink = i; S.sel = null; render(); });
+    wires.append(p, hit);
+  });
+  if (temp) {
+    const p = document.createElementNS(ns, "path"); p.setAttribute("d", temp.reverse ? curve(temp.b, temp.a) : curve(temp.a, temp.b));
+    p.setAttribute("stroke", typeColor(temp.type)); p.setAttribute("stroke-dasharray", "6 4"); wires.append(p);
+  }
+}
+
+let drag = null;
+canvas.addEventListener("pointerdown", e => {
+  if (e.button !== 0) return;
+  const port = e.target.closest(".port"), nodeEl = e.target.closest(".node");
+  canvas.focus({ preventScroll: true });
+  if (port && nodeEl) {
+    e.preventDefault();
+    const nid = nodeEl.dataset.id, name = port.dataset.port, side = port.classList.contains("in") ? "in" : "out";
+    if (side === "in") {
+      const ex = S.graph.links.find(l => l.to[0] === nid && l.to[1] === name);
+      if (ex) {   // take the link from the input, to move it to a different input or to drop it
+        S.graph.links = S.graph.links.filter(l => l !== ex); markDirty(); renderNodes();
+        drag = { kind: "link", from: ex.from, type: port.dataset.type, a: portPos(ex.from[0], "out", ex.from[1]) };
+      } else drag = { kind: "link", to: [nid, name], type: port.dataset.type, a: portPos(nid, "in", name), reverse: true };
+    } else drag = { kind: "link", from: [nid, name], type: port.dataset.type, a: portPos(nid, "out", name) };
+    drag.b = toWorld(e.clientX, e.clientY); renderWires(drag); markDrops(); return;
+  }
+  if (nodeEl) {
+    const n = nodeById(nodeEl.dataset.id); S.sel = n.id; S.selLink = null;
+    const [wx, wy] = toWorld(e.clientX, e.clientY);
+    drag = { kind: "node", id: n.id, dx: wx - n.pos[0], dy: wy - n.pos[1], moved: false };
+    renderNodes(); renderWires(); renderInspector(); return;
+  }
+  drag = { kind: "pan", x: e.clientX, y: e.clientY, vx: S.view.x, vy: S.view.y, moved: false }; canvas.classList.add("panning");
+});
+
+function markDrops() {
+  nodesEl.querySelectorAll(".port").forEach(p => {
+    const want = drag.reverse ? "out" : "in";
+    p.classList.toggle("drop-ok", p.classList.contains(want) && compatible(drag.reverse ? p.dataset.type : drag.type, drag.reverse ? drag.type : p.dataset.type));
+  });
+}
+
+window.addEventListener("pointermove", e => {
+  if (!drag) return;
+  if (drag.kind === "pan") {
+    S.view.x = drag.vx + e.clientX - drag.x; S.view.y = drag.vy + e.clientY - drag.y; drag.moved = true; applyView();
+  } else if (drag.kind === "node") {
+    const n = nodeById(drag.id), [wx, wy] = toWorld(e.clientX, e.clientY);
+    n.pos = [Math.round(wx - drag.dx), Math.round(wy - drag.dy)]; drag.moved = true;
+    const el = nodesEl.querySelector(`.node[data-id="${CSS.escape(n.id)}"]`); el.style.left = n.pos[0] + "px"; el.style.top = n.pos[1] + "px";
+    renderWires();
+  } else if (drag.kind === "link") { drag.b = toWorld(e.clientX, e.clientY); renderWires(drag); }
+});
+
+window.addEventListener("pointerup", e => {
+  if (!drag) return;
+  const d = drag; drag = null; canvas.classList.remove("panning");
+  if (d.kind === "pan" && !d.moved) { S.sel = null; S.selLink = null; render(); }
+  if (d.kind === "node" && d.moved) markDirty();
+  if (d.kind === "link") {
+    const port = document.elementFromPoint(e.clientX, e.clientY)?.closest(".port"), nodeEl = port?.closest(".node");
+    nodesEl.querySelectorAll(".drop-ok").forEach(p => p.classList.remove("drop-ok"));
+    if (port && nodeEl) {
+      const target = [nodeEl.dataset.id, port.dataset.port];
+      if (!d.reverse && port.classList.contains("in")) connect(d.from, target);
+      else if (d.reverse && port.classList.contains("out")) connect(target, d.to);
+      else render();
+    } else render();
+  }
+});
+
+canvas.addEventListener("wheel", e => {
+  e.preventDefault();
+  const r = canvas.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+  const k = Math.min(2, Math.max(0.25, S.view.k * Math.exp(-e.deltaY * 0.0015)));
+  S.view.x = mx - (mx - S.view.x) * k / S.view.k; S.view.y = my - (my - S.view.y) * k / S.view.k; S.view.k = k;
+  applyView(); renderWires();
+}, { passive: false });
+
+canvas.addEventListener("dragover", e => e.preventDefault());
+canvas.addEventListener("drop", e => {
+  e.preventDefault(); const t = e.dataTransfer.getData("text/node-type"); if (!t) return;
+  const [x, y] = toWorld(e.clientX, e.clientY); addNode(t, x - 90, y - 20);
+});
+
+window.addEventListener("keydown", e => {
+  const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName);
+  if ((e.metaKey || e.ctrlKey) && e.key === "s") { e.preventDefault(); save(); return; }
+  if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); runGraph(); return; }
+  if (typing) return;
+  if ((e.metaKey || e.ctrlKey) && e.key === "d" && S.sel) { e.preventDefault(); duplicateNode(S.sel); return; }
+  if (e.key === "Delete" || e.key === "Backspace") {
+    if (S.sel) { e.preventDefault(); removeNode(S.sel); }
+    else if (S.selLink != null) { e.preventDefault(); S.graph.links.splice(S.selLink, 1); S.selLink = null; markDirty(); render(); }
+  }
+  if (e.key === "Escape") { closeModal(); }
+  if (e.key === "f") fitView();
+});
+
+// ------------------------------------------------------------------ the palette
+
+function renderPalette() {
+  const q = $("#palette-search").value.toLowerCase(), list = $("#palette-list"); list.textContent = "";
+  const byCat = {};
+  for (const sp of Object.values(S.specs)) {
+    if (q && !(sp.title + " " + sp.type + " " + sp.doc).toLowerCase().includes(q)) continue;
+    (byCat[sp.category] ||= []).push(sp);
+  }
+  for (const cat of Object.keys(byCat).sort()) {
+    list.append(h("h3", {}, cat));
+    for (const sp of byCat[cat].sort((a, b) => a.title.localeCompare(b.title)))
+      list.append(h("button", { class: "pal-item", draggable: "true", title: sp.doc,
+        ondragstart: e => e.dataTransfer.setData("text/node-type", sp.type),
+        onclick: () => { const r = canvas.getBoundingClientRect(); const [x, y] = toWorld(r.left + r.width / 2, r.top + r.height / 3); addNode(sp.type, x - 90 + Math.random() * 40, y + Math.random() * 40); } }, sp.title));
+  }
+  const pe = $("#pack-errors"); pe.textContent = "";
+  for (const e of S.errors) pe.append(h("p", { class: "err" }, `The pack ${e.pack} did not load:`), h("pre", {}, e.error));
+}
+$("#palette-search").addEventListener("input", renderPalette);
+
+// ------------------------------------------------------------------ the inspector
+
+function fmtVal(v) { if (v === true) return "on"; if (v === false) return "off"; const s = typeof v === "object" ? JSON.stringify(v) : String(v); return s.length > 40 ? s.slice(0, 40) + "…" : s; }
+
+function coerce(p, v) {
+  if (p.kind === "number") return v === "" ? null : parseFloat(v);
+  if (p.kind === "int") return v === "" ? null : parseInt(v, 10);
+  if (p.kind === "bool") return v === true || v === "true" || v === "on" || v === "1";
+  return v;
+}
+
+function paramField(n, p) {
+  const key = `${n.id}.${p.name}`, sweeping = S.graph.sweep && key in S.graph.sweep, id = `p-${n.id}-${p.name}`;
+  const set = v => { n.params[p.name] = v; markDirty(); renderNodes(); renderWires(); };
+  let input;
+  if (sweeping) {
+    input = h("input", { type: "text", id, value: S.graph.sweep[key].map(String).join(", "), title: "The values, with commas between them: 1 run for each value",
+      onchange: e => { S.graph.sweep[key] = e.target.value.split(",").map(s => s.trim()).filter(s => s !== "").map(s => coerce(p, s)); markDirty(); renderNodes(); } });
+  } else if (p.kind === "bool") {
+    input = h("div", { class: "check-row" }, h("input", { type: "checkbox", id, checked: !!n.params[p.name], onchange: e => set(e.target.checked) }), h("span", {}, n.params[p.name] ? "on" : "off"));
+  } else if (p.kind === "choice" || (p.choices && !p.suggest)) {
+    input = h("select", { id, onchange: e => set(e.target.value) }, (p.choices || []).map(c => h("option", { value: c, selected: c === n.params[p.name] }, c)));
+  } else if (p.multiline) {
+    input = h("textarea", { id, rows: 4, oninput: e => set(e.target.value) }); input.value = n.params[p.name] ?? "";
+  } else {
+    const isNum = p.kind === "number" || p.kind === "int";
+    const listId = p.suggest && p.choices ? `dl-${n.id}-${p.name}` : null;
+    input = h("input", { type: isNum ? "number" : "text", id, value: n.params[p.name] ?? "", step: p.step ?? (p.kind === "int" ? 1 : "any"), min: p.min, max: p.max, list: listId,
+      onchange: e => set(coerce(p, e.target.value)) });
+    if (listId) input = h("div", {}, input, h("datalist", { id: listId }, p.choices.map(c => h("option", { value: c }))));
+  }
+  const canSweep = p.kind !== "text" || !p.multiline;
+  return h("div", { class: `param ${sweeping ? "sweeping" : ""}` },
+    h("label", { for: id }, h("span", {}, p.name),
+      canSweep ? h("button", { class: "sweep-btn", type: "button", title: "Sweep: run the graph once for each of several values of this parameter",
+        onclick: () => { S.graph.sweep ||= {}; if (sweeping) delete S.graph.sweep[key]; else S.graph.sweep[key] = [n.params[p.name]]; markDirty(); render(); } }, sweeping ? "1 value" : "sweep") : null),
+    input, p.doc ? h("div", { class: "pdoc" }, p.doc) : null);
+}
+
+function fileUrl(p) { return "/files" + p.split("/").map(encodeURIComponent).join("/"); }
+function reveal(p) { api("/api/reveal", { body: { path: p } }).catch(e => toast(e.message)); }
+
+function outputView(name, type, v) {
+  const box = h("div", { class: "out-item" }, h("div", { class: "oname" }, name, h("span", {}, type)));
+  if (v == null) { box.append(h("div", { class: "hint" }, "none")); return box; }
+  if (typeof v === "string" && v.startsWith("/") && (MEDIA.has(type) || type === "WORKSPACE" || type === "ANY")) {
+    const ext = (v.split(".").pop() || "").toLowerCase();
+    if (["mp4", "mov", "webm", "m4v"].includes(ext)) box.append(h("video", { src: fileUrl(v), controls: true, preload: "metadata" }));
+    else if (["wav", "mp3", "m4a", "aiff", "aif", "flac", "ogg"].includes(ext)) box.append(h("audio", { src: fileUrl(v), controls: true, preload: "metadata" }));
+    else if (["png", "jpg", "jpeg", "gif", "webp"].includes(ext)) box.append(h("a", { href: fileUrl(v), target: "_blank" }, h("img", { src: fileUrl(v), alt: name })));
+    else if (["json", "txt", "md", "srt", "vtt", "py", "log", "csv"].includes(ext)) {
+      const pre = h("pre", {}, "…"); box.append(pre); api("/api/text?path=" + encodeURIComponent(v)).then(t => pre.textContent = t).catch(e => pre.textContent = e.message);
+    }
+    box.append(h("div", { class: "btn-row" }, h("span", { class: "path" }, v), h("button", { onclick: () => reveal(v) }, "Show in Finder")));
+    return box;
+  }
+  box.append(h("pre", {}, typeof v === "object" ? JSON.stringify(v, null, 1) : String(v)));
+  return box;
+}
+
+function renderInspector() {
+  const el = $("#inspector"); el.textContent = ""; clearInterval(S.logTimer);
+  const n = S.sel && nodeById(S.sel);
+  if (!n) return renderGraphInfo(el);
+  const sp = spec(n);
+  if (!sp) { el.append(h("h2", {}, n.type), h("p", { class: "err" }, "No such node type."), h("button", { class: "danger", onclick: () => removeNode(n.id) }, "Delete")); return; }
+  el.append(h("h2", {}, sp.title), h("div", { class: "type" }, `${sp.type} · ${n.id}`), sp.doc ? h("p", { class: "doc" }, sp.doc) : null);
+  el.append(h("div", { class: "btn-row" },
+    h("button", { class: "primary", onclick: () => runGraph({ targets: [n.id] }), title: "Run this node and the nodes it needs" }, "Run to here"),
+    h("button", { onclick: () => runGraph({ targets: [n.id], fresh: [n.id] }), title: "Run this node again with no cache: for a new take of a voice" }, "Run again, no cache"),
+    h("button", { onclick: () => duplicateNode(n.id), title: "A copy with the same inputs (⌘D): a second branch to compare" }, "Duplicate"),
+    h("button", { class: "danger", onclick: () => removeNode(n.id) }, "Delete")));
+  if (sp.params.length) { el.append(h("h3", {}, "Parameters")); for (const p of sp.params) el.append(paramField(n, p)); }
+  if (sp.inputs.length) el.append(h("h3", {}, "Inputs"), h("dl", { class: "kv" }, sp.inputs.flatMap(i => [h("dt", {}, i.name), h("dd", {}, `${i.type}${i.optional ? " (optional)" : ""}${i.doc ? " · " + i.doc : ""}`)])));
+  const st = nodeStatus(n.id);
+  if (!st) { if (S.run) el.append(h("h3", {}, "Result"), h("p", { class: "hint" }, "This node is not in the run that is shown.")); return; }
+  el.append(h("h3", {}, `Result of run ${S.run.id}`),
+    h("dl", { class: "kv" }, h("dt", {}, "status"), h("dd", {}, h("span", { class: `badge ${st.status}` }, st.status), st.from_run ? ` from run ${st.from_run}` : ""),
+      h("dt", {}, "time"), h("dd", {}, st.seconds != null ? `${st.seconds} s` : "…"), h("dt", {}, "key"), h("dd", {}, st.key || "…"),
+      st.note ? [h("dt", {}, "note"), h("dd", {}, st.note)] : null));
+  if (st.error) el.append(h("pre", { class: "err", style: "margin-top:6px" }, st.error));
+  if (st.kept) el.append(h("p", { class: "hint" }, "The files of the failed node: ", h("span", { class: "path" }, st.kept)));
+  if (st.outputs) for (const o of sp.outputs) el.append(outputView(o.name, o.type, st.outputs[o.name]));
+  const logBox = h("pre", { class: "log" }, "");
+  el.append(h("h3", {}, "Log"), logBox);
+  const loadLog = () => api(`/api/runs/${S.run.id}/log/${n.id}?tail=300`).then(t => { const end = logBox.scrollTop + logBox.clientHeight >= logBox.scrollHeight - 8; logBox.textContent = t || "(empty)"; if (end) logBox.scrollTop = logBox.scrollHeight; }).catch(() => {});
+  loadLog(); if (st.status === "running") S.logTimer = setInterval(loadLog, 1500);
+}
+
+function renderGraphInfo(el) {
+  el.append(h("h2", {}, S.graph.name), h("div", { class: "type" }, `${S.graph.nodes.length} nodes · ${S.graph.links.length} links`));
+  const sw = Object.entries(S.graph.sweep || {});
+  if (sw.length) {
+    const count = sw.reduce((a, [, v]) => a * Math.max(1, v.length), 1);
+    el.append(h("h3", {}, "Sweep"), h("p", {}, `Run makes ${count} runs, 1 for each combination:`),
+      h("dl", { class: "kv" }, sw.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v.map(String).join(", "))])),
+      h("div", { class: "btn-row" }, h("button", { onclick: () => { S.graph.sweep = {}; markDirty(); render(); } }, "Remove the sweep")));
+  }
+  const errs = h("div", {}, h("p", { class: "hint" }, "…")); el.append(h("h3", {}, "Check"), errs);
+  api("/api/validate", { body: { graph: S.graph } }).then(r => { errs.textContent = ""; errs.append(r.errors.length ? h("ul", { class: "err" }, r.errors.map(e => h("li", {}, e))) : h("p", {}, "The graph can run.")); });
+  if (S.run) el.append(h("h3", {}, "Run that is shown"), h("dl", { class: "kv" }, h("dt", {}, "run"), h("dd", {}, S.run.id), h("dt", {}, "status"), h("dd", {}, h("span", { class: `badge ${S.run.status}` }, S.run.status)),
+    h("dt", {}, "time"), h("dd", {}, S.run.seconds != null ? `${S.run.seconds} s` : "…"),
+    Object.keys(S.run.overrides || {}).length ? [h("dt", {}, "values"), h("dd", {}, JSON.stringify(S.run.overrides))] : null),
+    S.run.error ? h("pre", { class: "err" }, S.run.error) : null);
+  el.append(h("h3", {}, "How to use it"), h("ul", { class: "hint" },
+    h("li", {}, "Click a node to set its parameters and to see its result: video, audio, pictures, the log."),
+    h("li", {}, "A node with the same code, parameters and inputs does not run again: its result comes from the cache. Change 1 parameter, and only that node and the nodes after it run."),
+    h("li", {}, "To compare 2 settings: Duplicate a node (⌘D) and change the copy, or use sweep on a parameter. Then open Runs and compare."),
+    h("li", {}, "Keys: ⌘S save, ⌘Enter run, ⌘D duplicate, Delete removes the node or the link that is selected.")));
+}
+
+// ------------------------------------------------------------------ runs
+
+async function runGraph(opts = {}) {
+  try {
+    const sweep = Object.keys(S.graph.sweep || {}).length && !opts.targets ? S.graph.sweep : null;
+    const r = await api("/api/run", { body: { graph: S.graph, name: S.graph.name, targets: opts.targets, fresh: opts.fresh, sweep } });
+    toast(r.runs.length > 1 ? `${r.runs.length} runs are in the queue` : "The run is in the queue");
+    await showRun(r.runs[0]); refreshRuns();
+  } catch (e) { toast(e.data && e.data.errors ? e.data.errors.join("\n") : e.message, 8000); }
+}
+
+async function showRun(id) {
+  S.run = await api("/api/runs/" + id); render(); updateRunStatus(); poll();
+}
+
+let pollTimer = null;
+function poll() {
+  clearTimeout(pollTimer);
+  if (!S.run || !["queued", "running"].includes(S.run.status)) return;
+  pollTimer = setTimeout(async () => {
+    try {
+      const before = JSON.stringify(Object.values(S.run.nodes).map(s => [s.status, s.progress]));
+      S.run = await api("/api/runs/" + S.run.id);
+      const after = JSON.stringify(Object.values(S.run.nodes).map(s => [s.status, s.progress]));
+      if (before !== after) { renderNodes(); renderWires(); if (!S.sel || nodeStatus(S.sel)?.status !== "running" || !S.logTimer) renderInspector(); }
+      updateRunStatus(); if (!["queued", "running"].includes(S.run.status)) { refreshRuns(); renderInspector(); }
+    } catch (e) { }
+    poll();
+  }, 1000);
+}
+
+function updateRunStatus() {
+  const r = S.run, el = $("#run-status");
+  if (!r) { el.textContent = ""; $("#btn-stop").disabled = true; return; }
+  const c = {}; for (const s of Object.values(r.nodes)) c[s.status] = (c[s.status] || 0) + 1;
+  el.textContent = `run ${r.id}: ${r.status}${r.seconds != null ? ` in ${r.seconds} s` : ""} · ` + Object.entries(c).map(([k, v]) => `${v} ${k}`).join(", ");
+  $("#btn-stop").disabled = !["queued", "running"].includes(r.status);
+}
+
+async function refreshRuns() {
+  S.runs = await api("/api/runs").catch(() => []);
+  if (!$("#runs").hidden) renderRuns();
+}
+
+function renderRuns() {
+  const list = $("#runs-list"); list.textContent = "";
+  const t = h("table", {}, h("thead", {}, h("tr", {}, ["", "run", "graph", "status", "time", "values", "nodes", ""].map(x => h("th", {}, x)))));
+  const tb = h("tbody");
+  for (const r of S.runs) {
+    const tr = h("tr", { class: S.run && S.run.id === r.id ? "current" : "", onclick: e => { if (!e.target.closest("input,button")) showRun(r.id); } },
+      h("td", {}, h("input", { type: "checkbox", "aria-label": "Select for compare", checked: S.picked.has(r.id),
+        onchange: e => { e.target.checked ? S.picked.add(r.id) : S.picked.delete(r.id); $("#btn-compare").disabled = S.picked.size !== 2; } })),
+      h("td", {}, r.id), h("td", {}, r.name || ""), h("td", {}, h("span", { class: `badge ${r.status}` }, r.status)),
+      h("td", {}, r.seconds != null ? `${r.seconds} s` : ""), h("td", {}, Object.keys(r.overrides || {}).length ? JSON.stringify(r.overrides) : ""),
+      h("td", {}, Object.entries(r.counts || {}).map(([k, v]) => `${v} ${k}`).join(", ")),
+      h("td", {}, ["queued", "running"].includes(r.status) ? h("button", { onclick: () => api(`/api/runs/${r.id}/stop`, { body: {} }).then(refreshRuns) }, "Stop")
+        : h("button", { onclick: () => loadRunGraph(r.id), title: "Open the graph as it was in this run" }, "Open graph")));
+    tb.append(tr);
+  }
+  t.append(tb); list.append(S.runs.length ? t : h("p", { class: "hint", style: "padding:10px" }, "No runs yet."));
+  $("#btn-compare").disabled = S.picked.size !== 2;
+}
+
+async function loadRunGraph(id) {
+  if (S.dirty && !await confirmBox("The graph has changes that are not saved. Open the graph of the run?")) return;
+  const r = await api("/api/runs/" + id); S.graph = r.graph; S.graph.sweep ||= {}; S.dirty = true; S.sel = null; S.run = r;
+  render(); updateRunStatus();
+}
+
+async function compareRuns() {
+  const [a, b] = [...S.picked], A = await api("/api/runs/" + a), B = await api("/api/runs/" + b);
+  const pa = Object.fromEntries(A.graph.nodes.map(n => [n.id, n])), pb = Object.fromEntries(B.graph.nodes.map(n => [n.id, n]));
+  const ids = [...new Set([...Object.keys(A.nodes), ...Object.keys(B.nodes)])];
+  let onlyDiff = true;
+  const body = h("div");
+  const draw = () => {
+    body.textContent = "";
+    for (const id of ids) {
+      const sa = A.nodes[id], sb = B.nodes[id], same = sa && sb && sa.key === sb.key;
+      if (onlyDiff && same) continue;
+      const na = pa[id], nb = pb[id], sp = S.specs[(na || nb).type];
+      const keys = [...new Set([...Object.keys(na?.params || {}), ...Object.keys(nb?.params || {})])].filter(k => JSON.stringify(na?.params?.[k]) !== JSON.stringify(nb?.params?.[k]));
+      const col = (st) => h("div", {}, st ? [h("div", {}, h("span", { class: `badge ${st.status}` }, st.status), st.seconds != null ? ` ${st.seconds} s` : ""),
+        st.error ? h("pre", { class: "err" }, st.error.slice(0, 1500)) : null,
+        st.outputs && sp ? sp.outputs.map(o => outputView(o.name, o.type, st.outputs[o.name])) : null] : h("p", { class: "hint" }, "Not in this run."));
+      body.append(h("div", { class: "cmp-node" },
+        h("header", {}, h("strong", {}, sp ? sp.title : (na || nb).type), h("span", { class: "hint" }, id), h("span", { class: "grow" }), h("span", { class: "hint" }, same ? "same result" : "different result")),
+        keys.length ? h("div", { class: "diff" }, keys.map(k => h("div", {}, `${k}: ${fmtVal(na?.params?.[k])} → ${fmtVal(nb?.params?.[k])}`))) : (same ? null : h("div", { class: "diff" }, "Same parameters: the difference is upstream, or a new take.")),
+        h("div", { class: "cmp-cols" }, col(sa), col(sb))));
+    }
+    if (!body.children.length) body.append(h("p", {}, "The 2 runs have the same result for each node."));
+  };
+  draw();
+  openModal(h("div", {},
+    h("div", { class: "btn-row", style: "align-items:center" }, h("strong", {}, `Compare: A ${a} · B ${b}`), h("span", { class: "grow" }),
+      h("label", { class: "check-row" }, h("input", { type: "checkbox", checked: true, onchange: e => { onlyDiff = e.target.checked; draw(); } }), "Only the nodes with a different result"),
+      h("button", { onclick: closeModal }, "Close")),
+    body), true);
+}
+
+// ------------------------------------------------------------------ graphs: open and save
+
+async function listGraphs(select) {
+  const names = await api("/api/graphs"), sel = $("#graph-select"); sel.textContent = "";
+  for (const n of names) sel.append(h("option", { value: n, selected: n === select }, n));
+  if (!names.includes(select)) sel.append(h("option", { value: select, selected: true }, select + " (not saved)"));
+}
+
+async function openGraph(name) {
+  S.graph = await api("/api/graphs/" + encodeURIComponent(name)); S.graph.sweep ||= {}; S.graph.links ||= [];
+  S.sel = null; S.selLink = null; S.dirty = false; S.run = null; localStorage.setItem("graph", name);
+  updateRunStatus(); render(); fitView(); listGraphs(name);
+}
+
+async function save(asName) {
+  let name = asName || S.graph.name;
+  if (!name || name === "untitled") name = await askName("A name for the graph", S.graph.name === "untitled" ? "" : S.graph.name);
+  if (!name) return;
+  try { await api("/api/graphs/" + encodeURIComponent(name), { method: "PUT", body: { ...S.graph, name } }); S.graph.name = name; S.dirty = false; localStorage.setItem("graph", name); updateTitle(); listGraphs(name); toast("Saved: graphs/" + name + ".json"); }
+  catch (e) { toast(e.message); }
+}
+
+$("#graph-select").addEventListener("change", async e => {
+  if (S.dirty && !await confirmBox("The graph has changes that are not saved. Open a different graph?")) { e.target.value = S.graph.name; return; }
+  openGraph(e.target.value);
+});
+$("#btn-new").addEventListener("click", async () => {
+  if (S.dirty && !await confirmBox("The graph has changes that are not saved. Start a new graph?")) return;
+  S.graph = emptyGraph(); S.sel = null; S.run = null; S.dirty = false; updateRunStatus(); render(); listGraphs("untitled");
+});
+$("#btn-save").addEventListener("click", () => save());
+$("#btn-saveas").addEventListener("click", async () => { const n = await askName("Save the graph as", S.graph.name + "-copy"); if (n) save(n); });
+$("#btn-run").addEventListener("click", () => runGraph());
+$("#btn-stop").addEventListener("click", () => S.run && api(`/api/runs/${S.run.id}/stop`, { body: {} }).then(() => toast("Stop sent")));
+$("#btn-fit").addEventListener("click", fitView);
+$("#btn-runs").addEventListener("click", () => { const r = $("#runs"); r.hidden = !r.hidden; if (!r.hidden) refreshRuns().then(renderRuns); });
+$("#btn-runs-close").addEventListener("click", () => $("#runs").hidden = true);
+$("#btn-compare").addEventListener("click", compareRuns);
+$("#btn-reload").addEventListener("click", async () => { const r = await api("/api/nodes/reload", { body: {} }); await loadSpecs(); render(); toast(`${r.nodes} node types` + (r.errors.length ? `, ${r.errors.length} packs with an error` : "")); });
+
+// ------------------------------------------------------------------ small dialogs (no browser dialogs)
+
+function openModal(content, wide) { const box = $("#modal-box"); box.className = "modal-box" + (wide ? " wide" : ""); box.textContent = ""; box.append(content); $("#modal").hidden = false; }
+function closeModal() { $("#modal").hidden = true; }
+$("#modal").addEventListener("pointerdown", e => { if (e.target.id === "modal") closeModal(); });
+function askName(title, value) {
+  return new Promise(res => {
+    const inp = h("input", { type: "text", value: value || "", "aria-label": title });
+    const done = v => { closeModal(); res(v); };
+    openModal(h("form", { onsubmit: e => { e.preventDefault(); done(inp.value.trim().replace(/[^A-Za-z0-9_.-]/g, "-")); } },
+      h("p", {}, h("strong", {}, title)), inp, h("p", { class: "hint" }, "Letters, digits, - _ and . only."),
+      h("div", { class: "btn-row" }, h("button", { class: "primary", type: "submit" }, "OK"), h("button", { type: "button", onclick: () => done(null) }, "Cancel"))));
+    inp.focus(); inp.select();
+  });
+}
+function confirmBox(text) {
+  return new Promise(res => {
+    const done = v => { closeModal(); res(v); };
+    openModal(h("div", {}, h("p", {}, text), h("div", { class: "btn-row" }, h("button", { class: "primary", onclick: () => done(true) }, "Yes"), h("button", { onclick: () => done(false) }, "No"))));
+  });
+}
+let toastEl = null;
+function toast(msg, ms = 3500) {
+  toastEl?.remove();
+  toastEl = h("div", { role: "status", style: "position:fixed;left:50%;transform:translateX(-50%);bottom:18px;background:var(--text);color:var(--bg);padding:8px 14px;border-radius:8px;z-index:20;white-space:pre-wrap;max-width:70vw" }, msg);
+  document.body.append(toastEl); const el = toastEl; setTimeout(() => el.remove(), ms);
+}
+
+// ------------------------------------------------------------------ start
+
+async function loadSpecs() {
+  const r = await api("/api/nodes"); S.specs = Object.fromEntries(r.nodes.map(n => [n.type, n])); S.errors = r.errors; renderPalette();
+}
+
+window.addEventListener("beforeunload", e => { if (S.dirty) { e.preventDefault(); e.returnValue = ""; } });
+
+(async () => {
+  applyView(); await loadSpecs();
+  const names = await api("/api/graphs"), want = localStorage.getItem("graph");
+  if (names.length) await openGraph(names.includes(want) ? want : (names.includes("hello-voices") ? "hello-voices" : names[0]));
+  else { S.graph = emptyGraph(); render(); listGraphs("untitled"); }
+  refreshRuns(); setInterval(() => { if (!$("#runs").hidden) refreshRuns(); }, 4000);
+})();

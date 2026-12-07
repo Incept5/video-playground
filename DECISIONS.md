@@ -1,0 +1,72 @@
+# Decisions
+
+Each choice that a future contributor could question. Newest last. Do not edit a past entry: add one that
+supersedes it, and link the 2.
+
+## D1 · 2026-12-07 · A playground of our own, not ComfyUI
+
+**Context.** Sasha wants a UI for the video pipeline of Incept5 Academy: to see that a video is made by a
+pipeline, to test different models, to add steps and to change them, and to compare the results. ComfyUI gives a
+node editor, a queue, a cache of node results and App Mode. But ComfyUI is made for image and video models in
+PyTorch. The Academy pipeline is different: writers (`claude -p`) that run for up to 50 minutes with loops of
+check and correct, a voice in MLX with checks of the words and the accent, and pictures drawn by Python code that a
+model writes for each video. In ComfyUI each of these steps is a custom node that only starts a command.
+
+**Decision.** A separate repository, `video-playground`, with its own engine, server and node editor. The Academy
+kit stays in `i5-ai-academy` and runs as nodes.
+
+**Consequences.** The nodes, the result views (video, audio, contact sheets, JSON reports, logs) and the compare
+view are made for explainer videos. We keep the code of the engine and of the editor ourselves.
+
+**What lost.** ComfyUI: its large set of community nodes (image and video models), its App Mode, and a team that
+keeps it. A ComfyUI node can still be called from a node here, with its API, if a test needs one. ComfyUI is under
+GPL-3.0, and the Academy has no licence stance yet (D13 of the Academy).
+
+## D2 · 2026-12-07 · The Python standard library only, and a page with no build step
+
+**Context.** The playground runs on 1 laptop, next to the Academy kit, which has its own environment
+(`.venv-tts`, 1.4 GB).
+
+**Decision.** The engine and the server use only the Python standard library (`http.server`, `threading`,
+`subprocess`). The page is plain HTML, CSS and JavaScript, with a node editor of about 600 lines and no library.
+
+**Consequences.** `python3 -m playground serve` works on a new clone with nothing to install. A node that needs a
+library runs it in the Python that has it (the academy nodes use `.venv-tts`).
+
+**What lost.** A library for the editor (LiteGraph, the editor of ComfyUI; Rete; React Flow) has more features:
+groups, a minimap, undo. A web framework (FastAPI) has validation and live updates. The page polls the server each
+second instead.
+
+## D3 · 2026-12-07 · Each academy step works in its own copy of the Academy repository
+
+**Context.** The scripts of the kit write into the repository: `build/series/<video>/` and
+`build/series/out/<video>/`. A test must not change the working copy of the Academy, and 2 branches of 1 graph
+(2 voices of 1 script) must not write over each other.
+
+**Decision.** The node `academy.Workspace` copies the repository (less `.git`, the virtual environments and the
+media) into its folder, with a link to `.venv-tts`. Each step copies the workspace that it gets and runs its
+command in the copy. The copy is a clone on APFS (`cp -c`), so it costs no space until a file changes.
+
+**Consequences.** The working copy of the Academy does not change: checked on 7 December 2026 with
+`git status --porcelain` before and after a run. A result in the cache stays true, because no later step writes
+into it. A result to keep goes back to the Academy by hand.
+
+**What lost.** A copy of the repository takes about 3 seconds for each Workspace node, and about 0.1 seconds for
+each step. On a disk that cannot clone, each copy takes space.
+
+## D4 · 2026-12-07 · The key of a node is its code, its parameters and the keys before it
+
+**Context.** A test changes 1 thing. Only the steps after that change must run again: a voice takes about 13
+minutes and a render about 10.
+
+**Decision.** The key of a node is a hash of the source of its class, its `version`, its parameters, a
+`fingerprint()` of what it reads outside the graph, and the keys of the nodes that feed it. A result is kept in
+`data/cache/<key>/`, and `outputs.json` is written last, so a node that failed or stopped is not in the cache.
+Each run writes `data/runs/<run id>/run.json` with the graph as it was and the commit of the playground.
+
+**Consequences.** A change to the code of a node makes it run again with no flag. A voice take is different each
+time: "Run again, no cache" (`--fresh`) makes a new take. A change to a helper outside the class does not change the
+key: add 1 to `version`.
+
+**What lost.** A hash of the content of each output file would see a change that the key does not (a file changed
+by hand in the cache). It costs time on a workspace of 100 MB.

@@ -1,0 +1,197 @@
+{
+ "name": "hello-voices",
+ "nodes": [
+  {
+   "id": "n0",
+   "type": "core.Note",
+   "params": {
+    "text": "A first test, and a compare of 2 voices on 1 line. macOS say takes 1 second. The MLX voice copies the academy clip (Qwen3-TTS, about 30 seconds). Whisper hears each take back, and Word error compares the words with the script. Click a node to listen."
+   },
+   "pos": [
+    40,
+    -150
+   ]
+  },
+  {
+   "id": "n1",
+   "type": "core.Text",
+   "params": {
+    "text": "Attention lets each token look at the other tokens, and decide which of them matter for the next word."
+   },
+   "pos": [
+    40,
+    40
+   ]
+  },
+  {
+   "id": "n2",
+   "type": "voice.MacSay",
+   "params": {
+    "voice": "Daniel",
+    "rate": 175
+   },
+   "pos": [
+    360,
+    -40
+   ]
+  },
+  {
+   "id": "n3",
+   "type": "media.LoadFile",
+   "params": {
+    "path": "~/dev/i5-ai-academy/voice/samples/drama3-voice1.wav"
+   },
+   "pos": [
+    40,
+    260
+   ]
+  },
+  {
+   "id": "n4",
+   "type": "voice.MlxTTS",
+   "params": {
+    "model": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+    "lang_code": "en",
+    "voice": "",
+    "extra": "{}"
+   },
+   "pos": [
+    360,
+    180
+   ]
+  },
+  {
+   "id": "n5",
+   "type": "voice.Transcribe",
+   "params": {
+    "model": "mlx-community/whisper-large-v3-turbo"
+   },
+   "pos": [
+    680,
+    -40
+   ]
+  },
+  {
+   "id": "n6",
+   "type": "voice.WordError",
+   "params": {},
+   "pos": [
+    980,
+    -40
+   ]
+  },
+  {
+   "id": "n7",
+   "type": "voice.Transcribe",
+   "params": {
+    "model": "mlx-community/whisper-large-v3-turbo"
+   },
+   "pos": [
+    680,
+    200
+   ]
+  },
+  {
+   "id": "n8",
+   "type": "voice.WordError",
+   "params": {},
+   "pos": [
+    980,
+    200
+   ]
+  }
+ ],
+ "links": [
+  {
+   "from": [
+    "n1",
+    "text"
+   ],
+   "to": [
+    "n2",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "n1",
+    "text"
+   ],
+   "to": [
+    "n4",
+    "text"
+   ]
+  },
+  {
+   "from": [
+    "n3",
+    "file"
+   ],
+   "to": [
+    "n4",
+    "ref_audio"
+   ]
+  },
+  {
+   "from": [
+    "n2",
+    "audio"
+   ],
+   "to": [
+    "n5",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "n5",
+    "text"
+   ],
+   "to": [
+    "n6",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "n1",
+    "text"
+   ],
+   "to": [
+    "n6",
+    "script"
+   ]
+  },
+  {
+   "from": [
+    "n4",
+    "audio"
+   ],
+   "to": [
+    "n7",
+    "audio"
+   ]
+  },
+  {
+   "from": [
+    "n7",
+    "text"
+   ],
+   "to": [
+    "n8",
+    "heard"
+   ]
+  },
+  {
+   "from": [
+    "n1",
+    "text"
+   ],
+   "to": [
+    "n8",
+    "script"
+   ]
+  }
+ ],
+ "sweep": {}
+}

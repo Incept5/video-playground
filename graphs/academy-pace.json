@@ -1,0 +1,160 @@
+{
+ "name": "academy-pace",
+ "nodes": [
+  {
+   "id": "n0",
+   "type": "core.Note",
+   "params": {
+    "text": "The pace of a made video, with no new voice: the pauses (Timing), the frame check, a preview of 1 scene, then the render. For a quick test, click Preview and 'Run to here' (about 1 minute). The full render of pqc-brief takes about 10 minutes. Use 'sweep' on tail to compare 2 pauses."
+   },
+   "pos": [
+    40,
+    -170
+   ]
+  },
+  {
+   "id": "n1",
+   "type": "academy.Workspace",
+   "params": {
+    "video": "pqc-brief",
+    "outputs": true
+   },
+   "pos": [
+    40,
+    40
+   ]
+  },
+  {
+   "id": "n2",
+   "type": "academy.Timing",
+   "params": {
+    "lead": 0.35,
+    "gap": 0.3,
+    "tail": 1.2
+   },
+   "pos": [
+    340,
+    40
+   ]
+  },
+  {
+   "id": "n3",
+   "type": "academy.Check",
+   "params": {
+    "stop_on_fail": false
+   },
+   "pos": [
+    640,
+    -60
+   ]
+  },
+  {
+   "id": "n4",
+   "type": "academy.Preview",
+   "params": {
+    "scene": "news"
+   },
+   "pos": [
+    640,
+    120
+   ]
+  },
+  {
+   "id": "n5",
+   "type": "academy.Render",
+   "params": {
+    "scenes": "",
+    "docs": true
+   },
+   "pos": [
+    940,
+    40
+   ]
+  },
+  {
+   "id": "n6",
+   "type": "media.ContactSheet",
+   "params": {
+    "columns": 4,
+    "rows": 3,
+    "width": 480
+   },
+   "pos": [
+    1240,
+    -20
+   ]
+  },
+  {
+   "id": "n7",
+   "type": "media.Probe",
+   "params": {},
+   "pos": [
+    1240,
+    140
+   ]
+  }
+ ],
+ "links": [
+  {
+   "from": [
+    "n1",
+    "workspace"
+   ],
+   "to": [
+    "n2",
+    "workspace"
+   ]
+  },
+  {
+   "from": [
+    "n2",
+    "workspace"
+   ],
+   "to": [
+    "n3",
+    "workspace"
+   ]
+  },
+  {
+   "from": [
+    "n2",
+    "workspace"
+   ],
+   "to": [
+    "n4",
+    "workspace"
+   ]
+  },
+  {
+   "from": [
+    "n2",
+    "workspace"
+   ],
+   "to": [
+    "n5",
+    "workspace"
+   ]
+  },
+  {
+   "from": [
+    "n5",
+    "video"
+   ],
+   "to": [
+    "n6",
+    "video"
+   ]
+  },
+  {
+   "from": [
+    "n5",
+    "video"
+   ],
+   "to": [
+    "n7",
+    "file"
+   ]
+  }
+ ],
+ "sweep": {}
+}

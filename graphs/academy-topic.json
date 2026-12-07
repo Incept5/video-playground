@@ -1,0 +1,210 @@
+{
+ "name": "academy-topic",
+ "nodes": [
+  {
+   "id": "n0",
+   "type": "core.Note",
+   "params": {
+    "text": "The topic pipeline of the academy (skill topic-video), 1 node for each step. With 'again' off, Write keeps a script that exists, so no writer runs and no money is spent. Voice makes a new take of each beat (5 to 10 minutes). Render takes about 5 minutes for a topic. Change the model of Write, or the engine of Voice, to compare."
+   },
+   "pos": [
+    40,
+    -190
+   ]
+  },
+  {
+   "id": "n1",
+   "type": "academy.Workspace",
+   "params": {
+    "video": "topics/token",
+    "outputs": false
+   },
+   "pos": [
+    40,
+    40
+   ]
+  },
+  {
+   "id": "n2",
+   "type": "academy.TopicBrief",
+   "params": {
+    "path_to": "llm"
+   },
+   "pos": [
+    320,
+    40
+   ]
+  },
+  {
+   "id": "n3",
+   "type": "academy.Write",
+   "params": {
+    "model": "claude-fable-5-2",
+    "again": false,
+    "path_to": "llm"
+   },
+   "pos": [
+    600,
+    40
+   ]
+  },
+  {
+   "id": "n4",
+   "type": "academy.Check",
+   "params": {
+    "stop_on_fail": true
+   },
+   "pos": [
+    880,
+    40
+   ]
+  },
+  {
+   "id": "n5",
+   "type": "academy.Voice",
+   "params": {
+    "engine": "qwen3",
+    "beats": "",
+    "ref_tempo": 0,
+    "faster": 0,
+    "takes": 6,
+    "temp": 1.0,
+    "accent": true
+   },
+   "pos": [
+    1160,
+    40
+   ]
+  },
+  {
+   "id": "n6",
+   "type": "academy.Timing",
+   "params": {
+    "lead": 0.45,
+    "gap": 0.42,
+    "tail": 2.4
+   },
+   "pos": [
+    1440,
+    40
+   ]
+  },
+  {
+   "id": "n7",
+   "type": "academy.Render",
+   "params": {
+    "scenes": "",
+    "docs": true
+   },
+   "pos": [
+    1720,
+    40
+   ]
+  },
+  {
+   "id": "n8",
+   "type": "academy.QA",
+   "params": {},
+   "pos": [
+    2000,
+    -40
+   ]
+  },
+  {
+   "id": "n9",
+   "type": "media.ContactSheet",
+   "params": {
+    "columns": 4,
+    "rows": 3,
+    "width": 480
+   },
+   "pos": [
+    2000,
+    140
+   ]
+  }
+ ],
+ "links": [
+  {
+   "from": [
+    "n1",
+    "workspace"
+   ],
+   "to": [
+    "n2",
+    "workspace"
+   ]
+  },
+  {
+   "from": [
+    "n2",
+    "workspace"
+   ],
+   "to": [
+    "n3",
+    "workspace"
+   ]
+  },
+  {
+   "from": [
+    "n3",
+    "workspace"
+   ],
+   "to": [
+    "n4",
+    "workspace"
+   ]
+  },
+  {
+   "from": [
+    "n4",
+    "workspace"
+   ],
+   "to": [
+    "n5",
+    "workspace"
+   ]
+  },
+  {
+   "from": [
+    "n5",
+    "workspace"
+   ],
+   "to": [
+    "n6",
+    "workspace"
+   ]
+  },
+  {
+   "from": [
+    "n6",
+    "workspace"
+   ],
+   "to": [
+    "n7",
+    "workspace"
+   ]
+  },
+  {
+   "from": [
+    "n7",
+    "workspace"
+   ],
+   "to": [
+    "n8",
+    "workspace"
+   ]
+  },
+  {
+   "from": [
+    "n7",
+    "video"
+   ],
+   "to": [
+    "n9",
+    "video"
+   ]
+  }
+ ],
+ "sweep": {}
+}

@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+.DS_Store
+# the results, the logs and the cache of the runs (D4)
+data/
